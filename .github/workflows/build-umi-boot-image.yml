@@ -1,0 +1,87 @@
+name: build-umi-boot-image
+
+on:
+  workflow_dispatch:
+    inputs:
+      payload_run_id:
+        description: Successful package-umi-payload run ID
+        required: true
+        default: "49299970040"
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out public source
+        uses: actions/checkout@v4
+        with:
+          ref: umi-bringup
+
+      - name: Check private-data token is configured
+        env:
+          PRIVATE_DATA_TOKEN: ${{ secrets.UMI_PRIVATE_DATA_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "$PRIVATE_DATA_TOKEN" ]; then
+            echo "::error::Add UMI_PRIVATE_DATA_TOKEN in Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+
+      - name: Check out private Mi 10 device data
+        uses: actions/checkout@v4
+        with:
+          repository: IpadMolodec/umitestnotbuplic
+          ref: main
+          token: ${{ secrets.UMI_PRIVATE_DATA_TOKEN }}
+          path: private-data
+          persist-credentials: false
+
+      - name: Download previously built UMI payload
+        uses: actions/download-artifact@v4
+        with:
+          name: umi-payload
+          run-id: ${{ inputs.payload_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: out
+
+      - name: Install image-building tools
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu \
+            device-tree-compiler mkbootimg cpio gzip
+
+      - name: Validate private DTB and build temporary boot image
+        run: |
+          set -euo pipefail
+          test -s private-data/umi-live.dtb
+          test -s out/umi-payload.bin
+          tools/check-umi-live-dtb.sh private-data/umi-live.dtb
+          BOARD=umi DTB=../private-data/umi-live.dtb \
+            ./shim/build.sh ../out/umi-payload.bin
+
+      - name: Verify boot image contents
+        run: |
+          set -euo pipefail
+          test -s shim/out/shim-boot.img
+          python3 tools/unpack_bootv2.py shim/out/shim-boot.img out/verify
+          test -s out/verify/kernel
+          test -s out/verify/ramdisk
+          test -s out/verify/dtb
+          cmp private-data/umi-live.dtb out/verify/dtb
+          sha256sum shim/out/shim-boot.img
+          file shim/out/shim-boot.img
+          ls -lh shim/out/shim-boot.img
+
+      - name: Upload temporary fastboot image
+        uses: actions/upload-artifact@v4
+        with:
+          name: umi-temporary-fastboot-image
+          path: shim/out/shim-boot.img
+          if-no-files-found: error
+          retention-days: 7

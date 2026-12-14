@@ -389,14 +389,14 @@ void shim_main(uint64_t dtb)
 	con_str("LOADER", why);
 	con_skip();
 
-	/* No payload: probe the internal UFS while the MMU is still off. */
-	stage = "ufs";
-	test_ufs();
-	con_skip();
-	/* Keep the probe results on screen (later tests clear it); reset after 3 min. */
-	con_str("UFS", "probe done, reset in ~3 min");
-	delay_ms(180000);
-	reset(20);
+	/*
+	 * A loader failure must not fall through into the experimental UFS probe:
+	 * that probe takes over the live UFS transfer list. Keep the error visible
+	 * and halt without touching the storage controller.
+	 */
+	con_str("HALT", "UFS untouched; inspect loader error");
+	for (;;)
+		__asm__ volatile("wfe");
 
 	stage = "fill off";
 	uint64_t fill_off = ticks_fill(RED);

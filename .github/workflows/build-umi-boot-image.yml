@@ -63,7 +63,7 @@ jobs:
           test -s out/umi-payload.bin
           tools/check-umi-live-dtb.sh private-data/umi-live.dtb
           BOARD=umi DTB=../private-data/umi-live.dtb \
-            ./shim/build.sh out/umi-payload.bin
+            ./shim/build.sh ../out/umi-payload.bin
 
       - name: Verify boot image contents
         run: |

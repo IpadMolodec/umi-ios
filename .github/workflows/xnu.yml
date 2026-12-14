@@ -16,9 +16,10 @@ on:
         description: make -k (collect all compile errors in one run)
         default: "true"
   push:
-    branches: [main, umi-bringup]
+    branches: [umi-bringup]
     paths:
       - "xnu/patches/**"
+      - "xnu/patches/UMI-BRINGUP.md"
       - ".github/workflows/xnu.yml"
 
 concurrency:

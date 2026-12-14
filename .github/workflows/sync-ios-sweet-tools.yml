@@ -1,0 +1,69 @@
+name: sync-ios-sweet-tools
+
+on:
+  # 07:00 Asia/Yekaterinburg (UTC+5). GitHub may start scheduled jobs late.
+  schedule:
+    - cron: "0 2 15 12 *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Copy only the required tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://raw.githubusercontent.com/dipa-studio/ios-sweet/main"
+          files=(mkiosroot.sh sweet-root-tweaks.py remotezip.py adt.py)
+          for file in "${files[@]}"; do
+            curl --fail --silent --show-error --location "$base/tools/$file" -o "tools/$file.new"
+          done
+          curl --fail --silent --show-error --location "$base/LICENSE" -o tools/IOS-SWEET-LICENSE.new
+
+          bash -n tools/mkiosroot.sh.new
+          python3 - <<'PY'
+          import ast
+          for path in (
+              "tools/sweet-root-tweaks.py.new",
+              "tools/remotezip.py.new",
+              "tools/adt.py.new",
+          ):
+              with open(path, encoding="utf-8") as f:
+                  ast.parse(f.read(), filename=path)
+              print("syntax OK:", path)
+          PY
+
+          for file in "${files[@]}"; do
+            mv "tools/$file.new" "tools/$file"
+          done
+          mv tools/IOS-SWEET-LICENSE.new tools/IOS-SWEET-LICENSE
+
+      - name: Commit changes if needed
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tools/mkiosroot.sh tools/sweet-root-tweaks.py tools/remotezip.py tools/adt.py tools/IOS-SWEET-LICENSE
+          if git diff --cached --quiet; then
+            echo "Selected tools already match ios-sweet."
+          else
+            git commit -m "Sync minimal iOS Sweet tools"
+            git push
+          fi
+
+      - name: Disable this one-time schedule
+        if: github.event_name == 'schedule'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method PUT "repos/${GITHUB_REPOSITORY}/actions/workflows/sync-ios-sweet-tools.yml/disable"

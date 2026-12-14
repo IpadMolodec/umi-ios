@@ -3,7 +3,7 @@ name: sync-ios-sweet-tools
 on:
   # 07:00 Asia/Yekaterinburg (UTC+5). GitHub may start scheduled jobs late.
   schedule:
-    - cron: "0 2 15 12 *"
+    - cron: "0 2 15-31 12 *"
   workflow_dispatch:
 
 permissions:
@@ -61,7 +61,7 @@ jobs:
             git push
           fi
 
-      - name: Disable this one-time schedule
+      - name: Disable this one-time schedule after a successful scheduled run
         if: github.event_name == 'schedule'
         continue-on-error: true
         env:

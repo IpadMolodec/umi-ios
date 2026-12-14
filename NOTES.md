@@ -1,3 +1,11 @@
+## >>> UPDATE 2026-12-14 (CI runner + UMI handoff) <<<
+
+- Workflow  on branch `umi-bringup` changed from retired `macos-14` to supported Apple-Silicon `macos-15`; commit `56ffceb`.
+- GitHub Actions run `49255162997` was created for commit `56ffceb`; last checked state: `queued`, job label `macos-15`, no runner allocated yet. No compile result exists yet.
+- README UMI status corrected in commit `a528036`: historical hardware notes record the UMI kernel reaching BSD init; iOS root volume / launchd / SpringBoard remain unverified. README had incorrectly said UMI had never booted on hardware.
+- Current technical blocker from the validated UMI handoff below: no iOS 16.7.16 root image is available in the working environment. Do not treat a kernel build as an iOS boot. Do not flash or overwrite `userdata`; any destructive device operation requires fresh explicit user confirmation.
+- Next: monitor run `49255162997`; if it succeeds, package/validate the kernel and prepare a non-destructive boot test. Separately locate the user's existing extracted iOS root inputs (if already available) and validate them locally; never commit Apple OS images or device dumps to this public repository.
+
 # iOS 16 on sweet (Redmi Note 10 Pro, SM7150) - working notes
 
 ## Agent handoff / active work (2026-10-20, Xiaomi Mi 10 `umi` port)

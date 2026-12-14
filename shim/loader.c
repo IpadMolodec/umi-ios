@@ -157,8 +157,11 @@ const char *loader_boot(uintptr_t dtb)
 	if (kernel_delta > p->mem_size || p->adt_size > p->mem_size - kernel_delta)
 		return "ADT outside kernel memory";
 	uint64_t adt_pa = p->phys_base + kernel_delta;
-	uint64_t ba_pa = (adt_pa + p->adt_size + PAGE_16K - 1) & ~(PAGE_16K - 1);
-	uint64_t top;
+	uint64_t ba_unaligned, ba_pa, top;
+	if (!add_ok(adt_pa, p->adt_size, &ba_unaligned) ||
+	    !add_ok(ba_unaligned, PAGE_16K - 1, &ba_unaligned))
+		return "boot_args address overflow";
+	ba_pa = ba_unaligned & ~(PAGE_16K - 1);
 	if (!add_ok(ba_pa, PAGE_16K, &top) || top > phys_end)
 		return "boot_args outside kernel memory";
 	copy_bytes((uintptr_t)adt_pa, (uintptr_t)(rd_start + p->adt_off), p->adt_size);

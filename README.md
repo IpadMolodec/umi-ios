@@ -7,9 +7,9 @@ This project ports Apple's open-source XNU kernel (xnu-8796, the iOS 16 generati
 | Board | Phone | SoC | State |
 | --- | --- | --- | --- |
 | `sweet` | Redmi Note 10 Pro | SM7150 / Snapdragon 732G | Boots to the iOS home screen; touch, buttons and display work |
-| `umi` | Xiaomi Mi 10 | SM8250 / Snapdragon 865 | Bring-up port: kernel patch, Apple device tree and shim build; **not yet tested on hardware** |
+| `umi` | Xiaomi Mi 10 | SM8250 / Snapdragon 865 | XNU kernel boots on hardware through BSD init; iOS root filesystem / launchd not yet reached |
 
-The `sweet` result below is from **2026-10-18**: the phone boots to the **iOS home screen**. You can unlock it, open Settings, pull down Control Center and the notification center, and use the touchscreen and the hardware buttons. Rendering runs entirely on the CPU; there is no GPU driver. The Mi 10 port uses the same kernel and userland but has not booted on a phone yet.
+The `sweet` result below is from **2026-10-18**: the phone boots to the **iOS home screen**. You can unlock it, open Settings, pull down Control Center and the notification center, and use the touchscreen and the hardware buttons. Rendering runs entirely on the CPU; there is no GPU driver. On the Mi 10, the UMI shim and XNU kernel have also booted on hardware and reached BSD init; boot then stops because no iOS root volume is available. `launchd` and SpringBoard have not been reached on UMI.
 
 > Experimental bring-up, not a usable phone OS. Many things are missing or stubbed (see below), and Apple's security model is mostly switched off. It installs into the `userdata` partition and so **erases Android's user data**.
 
@@ -58,7 +58,7 @@ The Mi 10 port is a **separate XNU machine config**, `UMI`, in patch `0082`. It 
 
 iOS is still presented as an iPhone X (`1125×2436` logical). The native 1080×2340 panel is centred inside that canvas.
 
-**Not tested yet.** There is no Mi 10 boot log, CI kernel, or flashable image in this repository. The first hardware test should use `cpus=1` and watch for the early console, then try the touch/keys drivers. The Goodix GT9889 at `0x5d` on the same SE13 bus is a follow-up; the primary path is FocalTech. USB live logging uses SM8250's different GCC GDSC/clock offsets in patch `0082`.
+**Hardware status (2026-10-20):** the UMI shim and XNU kernel were tested on a Mi 10 with temporary `fastboot boot`; the kernel passed the platform-expert panic and reached BSD init. It then failed to find boot media and waited for `IODTNVRAM`. The immediate blocker is the missing iOS 16.7.16 root image, not basic XNU startup. Touch and USB paths remain unverified end-to-end. The Goodix GT9889 at `0x5d` on the same SE13 bus is a follow-up; the primary touch path is ST FTS at `0x49`. USB live logging uses SM8250's different GCC GDSC/clock offsets in patch `0082`.
 
 ## How it boots
 
@@ -75,7 +75,7 @@ There is no serial port (the debug UART is wired as SPI on this board). The kern
 
 ## How to do it yourself
 
-You need a phone with an **unlocked bootloader**, a Linux PC, and a GitHub account for the kernel build: a Redmi Note 10 Pro (`sweet`, SM7150) or a Xiaomi Mi 10 (`umi`, SM8250). The `sweet` path is the exact one used for the screenshots above. The `umi` path builds the same kernel and userland but has not been tested on hardware. Other variants or firmware may need changes. **Everything on `userdata` is lost.** Bootloaders, recovery, modem and persist partitions are never touched.
+You need a phone with an **unlocked bootloader**, a Linux PC, and a GitHub account for the kernel build: a Redmi Note 10 Pro (`sweet`, SM7150) or a Xiaomi Mi 10 (`umi`, SM8250). The `sweet` path is the exact one used for the screenshots above. The `umi` kernel has been tested on hardware through BSD init, but the iOS root volume and userland have not yet booted. Other variants or firmware may need changes. **Everything on `userdata` is lost.** Bootloaders, recovery, modem and persist partitions are never touched.
 
 ### 0. Back up the phone and get the DTB
 

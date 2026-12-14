@@ -1,3 +1,14 @@
+# Handoff update — 2026-12-14
+
+- Goal: bring up the iOS 16.7.16 (20H392, iPhone X userland) environment on Xiaomi Mi 10 (`umi`, SM8250). Historical project notes confirm that the UMI shim and XNU kernel booted on Mi 10 hardware with temporary `fastboot boot`; the remaining major blocker is the iOS root filesystem, not initial kernel launch.
+- User requested only the necessary tools from `dipa-studio/ios-sweet`, not a full repository copy.
+- Current `tools/` audit: `adt.py`, `remotezip.py`, and `sweet-root-tweaks.py` already match upstream `main` byte-for-byte. `mkiosroot.sh` is an older 5,054-byte copy; upstream is 5,594 bytes and adds a preflight dependency check.
+- Added `.github/workflows/sync-ios-sweet-tools.yml` in commit `5759d9f`, then changed its schedule in `1311447`. It syncs only those four scripts plus the upstream MIT license, validates shell/Python syntax, commits only changed files, and is scheduled for 07:00 UTC+5 (02:00 UTC) daily from Dec 15–31 until a successful run disables the schedule. Manual dispatch is also available. **Not yet run; no Actions run ID or sync result exists.** GitHub may delay scheduled starts.
+- Important: `mkiosroot.sh` still depends on `apfs-fuse`, `mkfs.hfsplus`, and `rsync`; it mounts the OS, SystemOS and AppOS APFS images and copies them into HFS+. It does not replace the APFS driver. The upstream `apfs-fuse` README lists compression limitations, so test the exact iOS 16.7.16 images before assuming it resolves the earlier extraction problem.
+- Keep device dumps, serial numbers, downloaded Apple firmware and generated root images out of git. Do not run destructive fastboot operations; obtain explicit confirmation before any operation that erases or writes phone partitions.
+
+---
+
 # iOS 16 on sweet (Redmi Note 10 Pro, SM7150) - working notes
 
 ## Agent handoff / active work (2026-10-20, Xiaomi Mi 10 `umi` port)

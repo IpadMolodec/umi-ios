@@ -46,19 +46,17 @@ for name in ("DeviceDMG.cpp", "DeviceSparseImage.cpp"):
     print(f"--- {name}: first 90 lines ---")
     for n, line in enumerate(lines[:90], 1):
         print(f"{n}: {line}")
-print("=== CURRENT PATCH DIFF ===")
-print(run("git", "-C", str(ROOT), "diff", "--", "ApfsLib/DiskImageFile.cpp", "ApfsLib/DiskImageFile.h", "ApfsLib/DeviceDMG.cpp", "ApfsLib/DeviceSparseImage.cpp"))
-for name, ranges in {
-    "DeviceDMG.cpp": [(90, 245), (245, 410)],
-    "DeviceSparseImage.cpp": [(1, 190)],
-    "DiskImageFile.cpp": [(150, 285)],
-    "DiskImageFile.h": [(1, 100)],
-}.items():
+print("=== GIT STATUS ===")
+print(run("git", "-C", str(ROOT), "status", "--short", "--branch"))
+print("=== DIFF CHECK ===")
+print(run("git", "-C", str(ROOT), "diff", "--check"))
+print("=== DISKIMAGEFILE DIFF ===")
+print(run("git", "-C", str(ROOT), "diff", "--", "ApfsLib/DiskImageFile.cpp", "ApfsLib/DiskImageFile.h"))
+for name, first, last in [("DiskImageFile.cpp", 165, 275), ("DiskImageFile.h", 1, 45)]:
     lines = (ROOT / "ApfsLib" / name).read_text(errors="replace").splitlines()
-    for first, last in ranges:
-        print(f"=== {name}:{first}-{last} ===")
-        for n in range(first - 1, min(last, len(lines))):
-            print(f"{n+1}: {lines[n]}")
+    print(f"=== {name}:{first}-{last} ===")
+    for n in range(first - 1, min(last, len(lines))):
+        print(f"{n+1}: {lines[n]}")
 print("=== BUILD DIRECTORIES ===")
 for p in sorted(ROOT.glob("build*")):
     if p.is_dir():

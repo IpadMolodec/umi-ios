@@ -43,10 +43,14 @@ Response header, exactly 26 bytes (`!4sBBHIQHI`):
 | crc32 | 4 | CRC-32/ISO-HDLC of payload |
 | payload | 0..1024 | Present only for successful reads |
 
-The largest response is 1050 bytes, below the usual 1200-byte conservative
-UDP payload budget. The server rejects malformed headers, extra request bytes,
-unknown opcodes, zero-length reads, reads over 1024 bytes, and any range outside
-the image. WRITE never changes the image and receives status 3.
+INFO requires offset=0 and length=0 and returns the image size as an 8-byte
+big-endian payload. This lets a future kernel block device learn the exact
+virtual disk capacity without hardcoding the image size. READ accepts 1..1024
+bytes. The largest READ response is 1050 bytes, below the usual 1200-byte
+conservative UDP payload budget. The server rejects malformed headers, extra
+request bytes, unknown opcodes, invalid INFO requests, zero-length READs,
+READs over 1024 bytes, and ranges outside the image. WRITE never changes the
+image and receives status 3.
 
 ## Reliability requirements for a future kernel client
 
@@ -73,9 +77,9 @@ python3 tools/umi_udp_block_server.py /path/to/disposable-test.img
 
 The test suite uses both an in-memory byte image and a temporary disposable
 image file served over loopback UDP. It covers offset zero, the final valid
-byte, out-of-range reads, WRITE rejection, malformed packets, oversized and
-zero-length requests, checksums, duplicate request IDs, and a real UDP
-request/reply against a temporary file.
+byte, INFO size discovery, out-of-range reads, WRITE rejection, malformed
+packets, oversized and zero-length requests, checksums, duplicate request IDs,
+and a real UDP request/reply against a temporary file.
 
 Do not point the server at a personal-data partition or any writable block
 device. Do not expose this service beyond the direct USB-ECM peer.

@@ -17,6 +17,7 @@ MAGIC = b"UMIB"
 VERSION = 1
 OP_READ = 1
 OP_WRITE = 2
+OP_INFO = 3
 STATUS_OK = 0
 STATUS_BAD_REQUEST = 1
 STATUS_RANGE = 2
@@ -49,6 +50,10 @@ def handle_packet(packet: bytes, image, image_size: int) -> bytes | None:
         return None
     if opcode == OP_WRITE:
         return make_response(STATUS_UNSUPPORTED, request_id, offset)
+    if opcode == OP_INFO:
+        if offset != 0 or length != 0:
+            return make_response(STATUS_BAD_REQUEST, request_id, offset)
+        return make_response(STATUS_OK, request_id, 0, struct.pack("!Q", image_size))
     if opcode != OP_READ or length == 0 or length > MAX_PAYLOAD:
         return make_response(STATUS_BAD_REQUEST, request_id, offset)
     if offset > image_size or length > image_size - offset:

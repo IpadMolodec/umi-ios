@@ -1,0 +1,9 @@
+{
+  "id": "0005",
+  "status": "ok",
+  "result": {
+    "returncode": 0,
+    "stdout": "               total        used        free      shared  buff/cache   available\nMem:            11Gi       6.2Gi       903Mi       348Mi       4.9Gi       4.9Gi\nSwap:          9.0Gi       2.5Gi       6.5Gi\n",
+    "stderr": ""
+  }
+}

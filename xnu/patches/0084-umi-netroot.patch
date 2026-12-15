@@ -41,7 +41,7 @@ diff --git a/bsd/dev/sweet_netroot.c b/bsd/dev/sweet_netroot.c
 new file mode 100644
 --- /dev/null
 +++ b/bsd/dev/sweet_netroot.c
-@@ -0,0 +1,422 @@
+@@ -0,0 +1,438 @@
 +/*
 + * UMI read-only network root block device.
 + *
@@ -81,6 +81,9 @@ new file mode 100644
 +#define NR_OP_READ              1
 +#define NR_OP_INFO              3
 +#define NR_STATUS_OK            0
++#define NR_STATUS_BAD_REQUEST   1
++#define NR_STATUS_RANGE         2
++#define NR_STATUS_UNSUPPORTED   3
 +#define NR_REQUEST_SIZE         20
 +#define NR_RESPONSE_SIZE        26
 +#define NR_MAX_DATA             1024
@@ -232,7 +235,6 @@ new file mode 100644
 +			if (received < NR_RESPONSE_SIZE ||
 +			    memcmp(reply, NR_MAGIC, 4) != 0 ||
 +			    reply[4] != NR_VERSION ||
-+			    reply[5] != NR_STATUS_OK ||
 +			    nr_get16(reply + 6) != 0 ||
 +			    nr_get32(reply + 8) != id ||
 +			    nr_get64(reply + 12) != offset) {
@@ -244,6 +246,20 @@ new file mode 100644
 +			    nr_get32(reply + 22) != nr_crc32(reply + NR_RESPONSE_SIZE,
 +			    response_length)) {
 +				continue;
++			}
++			if (reply[5] != NR_STATUS_OK) {
++				if (response_length != 0) {
++					continue;
++				}
++				switch (reply[5]) {
++				case NR_STATUS_BAD_REQUEST:
++				case NR_STATUS_RANGE:
++					return EINVAL;
++				case NR_STATUS_UNSUPPORTED:
++					return EROFS;
++				default:
++					return EIO;
++				}
 +			}
 +			if ((opcode == NR_OP_READ && response_length != length) ||
 +			    (opcode == NR_OP_INFO && response_length != 8)) {

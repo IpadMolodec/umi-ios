@@ -1,0 +1,9 @@
+{
+  "id": "0076",
+  "status": "ok",
+  "result": {
+    "returncode": 0,
+    "stdout": "Source: /root/ios16-images/AppOS.dmg\nRoot inode: 2\nDestination: /root/ios16-export-test/AppOS-iofix-0076\nExporting inode 0x2 to /root/ios16-export-test/AppOS-iofix-0076\n\nExport finished\nDirectories: 164\nFiles:       884\nSkipped:     0\nEXPORT CHECK: destination directory exists.\n",
+    "stderr": ""
+  }
+}

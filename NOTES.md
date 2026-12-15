@@ -1,3 +1,12 @@
+## >>> UPDATE 2026-12-15 (userspace handoff) <<<
+
+- User reports that the UMI XNU kernel now loads on the Xiaomi Mi 10. This is a user-reported hardware observation; no new boot log/photo was added to the repository in this session. Keep kernel work parked unless a concrete kernel regression appears.
+- Active blocker is the iOS 16.7.16 userspace/root image. The user has been extracting APFS content in Termux/proot on-device; a custom export attempt previously failed while creating symlinks for `/usr/lib/libstdc++.6.dylib` and `/usr/lib/libstdc++.dylib`. Those local files and DMGs are not available to the GitHub-connected environment. Do not claim the root image is complete.
+- Added read-only `tools/check-ios-rootfs.py` in commit `2243db1`; Python syntax was checked. It validates critical binaries, plists, cryptex paths, dyld shared cache locations, launch daemons and broken symlinks.
+- Documented running the validator immediately after mounting the assembled HFS+ image and before `sweet-root-tweaks.py` in README commit `cddbcbba`.
+- The macOS 15 XNU workflow run `49255162997` (attempt 3) ended cancelled without allocating a runner; it provides no new compile result. Do not rerun it just for activity. The user reports the kernel already loads; spend effort on userspace extraction/validation.
+- Next concrete step: resolve APFS export/symlink preservation on the user's existing local extraction, then run `python3 tools/check-ios-rootfs.py ROOTFS`. Never commit Apple DMGs, rootfs images, live DTBs or device-specific dumps.
+
 ## >>> UPDATE 2026-12-14 (CI runner + UMI handoff) <<<
 
 - Workflow  on branch `umi-bringup` changed from retired `macos-14` to supported Apple-Silicon `macos-15`; commit `56ffceb`.

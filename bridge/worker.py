@@ -36,6 +36,7 @@ OPERATIONS = {
         "find", "/root/umi-ios", "-maxdepth", "3", "-type", "f", "-name", "*.log",
     ],
     "termux_agent_probe": None,
+    "termux_git_log": None,
 }
 
 
@@ -76,22 +77,31 @@ def validate_task(raw, expected_id):
 
 def run_operation(op):
     command = OPERATIONS[op]
-    if op == "termux_agent_probe":
+    if op in ("termux_agent_probe", "termux_git_log"):
+        if op == "termux_agent_probe":
+            headers = {"Content-Type": "application/json"}
+        else:
+            token_path = Path("/root/.config/termux-agent/token")
+            if not token_path.is_file():
+                return {"returncode": 1, "stdout": "", "stderr": "Termux token is not installed in Debian"}
+            token = token_path.read_text(encoding="utf-8").strip()
+            if not token:
+                return {"returncode": 1, "stdout": "", "stderr": "Termux token file is empty"}
+            headers = {"Content-Type": "application/json", "Authorization": "Bearer " + token}
         request = urllib.request.Request(
             "http://127.0.0.1:18000/run",
             data=b'{"task":"git_log"}',
-            headers={"Content-Type": "application/json"},
+            headers=headers,
             method="POST",
         )
         try:
-            urllib.request.urlopen(request, timeout=5)
+            with urllib.request.urlopen(request, timeout=10) as response:
+                body = response.read(16000).decode("utf-8", errors="replace")
+                return {"returncode": 0, "stdout": body, "stderr": ""}
         except urllib.error.HTTPError as exc:
-            if exc.code == 403:
-                return {"returncode": 0, "stdout": "Termux agent reachable; authentication required (HTTP 403).", "stderr": ""}
             return {"returncode": 1, "stdout": "", "stderr": f"Termux agent returned HTTP {exc.code}"}
         except Exception as exc:
             return {"returncode": 1, "stdout": "", "stderr": f"Termux agent unreachable: {exc}"}
-        return {"returncode": 0, "stdout": "Termux agent reachable; endpoint accepted unauthenticated request.", "stderr": ""}
     if command is None:
         return {"returncode": 0, "stdout": "pong", "stderr": ""}
     p = subprocess.run(

@@ -152,6 +152,8 @@ class ProtocolTests(unittest.TestCase):
                 except subprocess.TimeoutExpired:
                     process.kill()
                     process.wait(timeout=2)
+                if process.stderr:
+                    process.stderr.close()
 
 
 if __name__ == "__main__":

@@ -225,7 +225,7 @@ def process_pending():
     ids = []
     for task_path in task_paths:
         match = re.fullmatch(
-            r"bridge/inbox/([A-Za-z0-9]{1,32})-[A-Za-z0-9_-]+\\.json", task_path
+            r"bridge/inbox/([A-Za-z0-9]{1,32})-[A-Za-z0-9_-]+\.json", task_path
         )
         if match:
             ids.append(match.group(1))

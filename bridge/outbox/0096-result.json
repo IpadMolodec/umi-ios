@@ -1,0 +1,9 @@
+{
+  "id": "0096",
+  "status": "error",
+  "result": {
+    "returncode": 1,
+    "stdout": "",
+    "stderr": "Command '['python3', '/root/umi-ios/bridge/scripts/audit_os_recursive.py']' timed out after 120 seconds"
+  }
+}

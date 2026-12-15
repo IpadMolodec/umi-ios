@@ -1,0 +1,9 @@
+{
+  "id": "0068",
+  "status": "ok",
+  "result": {
+    "returncode": 0,
+    "stdout": "PATCHED: ReadFile now propagates full/partial block-read failures; GetAttribute propagates xattr ReadFile failure.\nBACKUP: /root/apfs-fuse/ApfsLib/ApfsDir.cpp.bridge-io-backup\n",
+    "stderr": ""
+  }
+}

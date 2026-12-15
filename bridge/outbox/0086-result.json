@@ -1,0 +1,9 @@
+{
+  "id": "0086",
+  "status": "error",
+  "result": {
+    "returncode": 2,
+    "stdout": "",
+    "stderr": "python3: can't open file '/root/umi-ios/bridge/scripts/export_os_checked.py': [Errno 2] No such file or directory\n"
+  }
+}

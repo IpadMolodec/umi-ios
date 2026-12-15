@@ -2,7 +2,7 @@
 
 Status: protocol v1 has a host-side server and an experimental XNU client patch.
 The XNU patch has not been applied to a full XNU checkout, compiled, or tested
-on UMI hardware.
+on UMI hardware. It requires boot arguments `rd=netroot0 sweetusb=2`.
 
 ## Endpoint and trust boundary
 
@@ -25,7 +25,7 @@ Request header, exactly 20 bytes (`!4sBBIQH`):
 |---|---:|---|
 | magic | 4 | ASCII `UMIB` |
 | version | 1 | `1` |
-| opcode | 1 | `1` = READ, `2` = WRITE (always rejected) |
+| opcode | 1 | `1` = READ, `2` = WRITE (always rejected), `3` = INFO |
 | request_id | 4 | Client-chosen ID, reused on retransmission |
 | offset | 8 | Byte offset in the selected image |
 | length | 2 | Read length, 1..1024 bytes |
@@ -64,6 +64,18 @@ idempotent. The current client has no authentication, concurrency, or cache.
 It must only be used over the direct USB-ECM link.
 
 ## Host prototype
+
+On a Linux host with the phone's USB-ECM interface connected, the helper can
+configure the host address and start both UDP services:
+
+```sh
+tools/sweet-usbnet.sh /path/to/kernel.log /path/to/disposable-or-test-root.img
+```
+
+The first argument is the optional kernel log file; the second is the explicit
+read-only image path. The helper serves that image on UDP/7777 and keeps the
+existing log listener on UDP/5140. Do not select a raw block device or a personal
+data partition.
 
 From the repository root:
 

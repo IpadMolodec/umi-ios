@@ -86,7 +86,7 @@ new file mode 100644
 +#define NR_MAX_DATA             1024
 +#define NR_REPLY_SIZE           (NR_RESPONSE_SIZE + NR_MAX_DATA)
 +#define NR_PORT                 7777
-+#define NR_RETRIES              5
++#define NR_RETRIES              15
 +#define NR_WAIT_NS              (2ull * NSEC_PER_SEC)
 +#define NR_DISK_BLOCK           DEV_BSIZE
 +

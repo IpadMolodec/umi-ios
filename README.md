@@ -119,6 +119,9 @@ Download the iPhone X (iPhone10,3) iOS 16.7.16 (20H392) IPSW from Apple. Then, o
 
 ```sh
 # OS, SystemOS and AppOS disk images from the IPSW (see BuildManifest.plist for their names)
+# Read-only environment check first; it does not mount or modify the DMGs.
+tools/check-ios-root-tools.sh OS.dmg SystemOS.dmg AppOS.dmg ios16-root.img 16G
+# Build only if the preflight passes.
 tools/mkiosroot.sh OS.dmg SystemOS.dmg AppOS.dmg ios16-root.img 16G
 sudo fsck.hfsplus -fy ios16-root.img
 sudo mount -t hfsplus -o loop,force ios16-root.img /mnt/iosroot

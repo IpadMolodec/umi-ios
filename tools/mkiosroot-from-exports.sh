@@ -118,7 +118,7 @@ TMP_OUT="$OUT.partial"
 
 echo "[6/6] Writing HFS+ image with fstool (no mounts required)..."
 fstool create -t hfsplus "$STAGE" -o "$TMP_OUT" --size "$SIZE" \
-  -O journaled=true,volume_name=iOSRoot
+  -O journaled=true,case_sensitive=true,volume_name=iOSRoot
 
 echo "Checking image structure..."
 fstool info "$TMP_OUT"

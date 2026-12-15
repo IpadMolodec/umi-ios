@@ -112,3 +112,11 @@ The XNU 8796.141.3 source audit corrected an earlier assumption about root mount
 - This exception disables the kernel's sealed-root authentication for that development boot and is not production-safe. Patch 0085 is source-only. Its unified-diff hunks pass a synthetic `git apply --check` against the exact upstream context excerpt, but it has not yet been apply-checked against the full patched XNU tree or compiled.
 
 This source audit does not prove a successful HFS mount or boot. No kernel compilation, device boot, or storage write was performed.
+
+ 
+### USB ECM startup race (2026-12-15)
+
+- The `netroot0` initialization starts the USB gadget and immediately issues the first UDP `INFO` request. The host may still be enumerating CDC-ECM, selecting data alternate setting 1, configuring `192.168.7.1/24`, or starting the read-only image server.
+- Patch `0084` now uses 15 bounded attempts instead of 5. Each response window remains 2 seconds, so the no-response path can wait up to roughly 30 seconds before returning `ETIMEDOUT`. Immediate send errors still use the existing bounded retry delay.
+- This mitigates the startup race but does not prove that the interface is ready. Hardware validation must confirm that `sweet_usb_probe()` starts the gadget early enough and that the host reaches ECM link-up before the retry window expires.
+- No image, userdata, or device storage is changed by this source-only adjustment.

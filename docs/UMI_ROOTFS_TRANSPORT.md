@@ -109,6 +109,6 @@ The XNU 8796.141.3 source audit corrected an earlier assumption about root mount
 - After root mount, non-macOS XNU sets `require_rootauth = TRUE` and panics if `VNOP_IOCTL(rootvnode, FSIOC_KERNEL_ROOTAUTH, ...)` fails.
 - The audited HFS vnode ioctl implementation `hfs_vnop_ioctl()` has no `FSIOC_KERNEL_ROOTAUTH` case and returns `ENOTTY` in its default branch. Thus an HFS/HFSX root is expected to fail the later root-authentication check unless a narrowly scoped development-only exception is added for `rd=netroot0`.
 - A draft follow-on patch, `xnu/patches/0085-umi-dev-rootauth.patch`, now adds that narrow exception. It only skips root authentication when both `rd=netroot0` and the explicit `umi-dev-rootauth=1` boot argument are present; it prints a warning. Without both arguments, the normal authentication path remains unchanged.
-- This exception disables the kernel's sealed-root authentication for that development boot and is not production-safe. Patch 0085 is source-only and has not yet been apply-checked against the full patched XNU tree or compiled.
+- This exception disables the kernel's sealed-root authentication for that development boot and is not production-safe. Patch 0085 is source-only. Its unified-diff hunks pass a synthetic `git apply --check` against the exact upstream context excerpt, but it has not yet been apply-checked against the full patched XNU tree or compiled.
 
 This source audit does not prove a successful HFS mount or boot. No kernel compilation, device boot, or storage write was performed.

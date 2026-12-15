@@ -38,6 +38,7 @@ OPERATIONS = {
     "audit_appos_fresh": ["python3", "/root/tools/audit-apfs-export.py", "/root/ios16-export-test/AppOS-iofix-0076"],
     "audit_systemos_fresh": ["python3", "/root/tools/audit-apfs-export.py", "/root/ios16-export-test/SystemOS-iofix-0082"],
     "audit_os_existing": ["python3", "/root/tools/audit-apfs-export.py", "/root/ios16-export-test/OS-iofix-0087"],
+    "inventory_os_shallow": ["python3", "/root/umi-ios/bridge/scripts/inventory_os_shallow.py"],
     "check_systemos_libstdcxx": ["python3", "/root/umi-ios/bridge/scripts/check_systemos_libstdcxx.py"],
     "apfs_patch_read_errors": ["python3", "/root/umi-ios/bridge/scripts/patch_apfsdir_read_errors.py"],
     "audit_appos": [

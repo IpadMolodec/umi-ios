@@ -1,0 +1,9 @@
+{
+  "id": "0082",
+  "status": "ok",
+  "result": {
+    "returncode": 0,
+    "stdout": "Source: /root/ios16-images/SystemOS.dmg (2743074816 bytes)\nRoot inode: 2\nDestination: /root/ios16-export-test/SystemOS-iofix-0082\nExporting inode 0x2 to /root/ios16-export-test/SystemOS-iofix-0082\n\nExport finished\nDirectories: 635\nFiles:       1459\nSkipped:     0\nEXPORT CHECK: destination directory exists.\n",
+    "stderr": ""
+  }
+}

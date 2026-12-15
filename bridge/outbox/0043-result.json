@@ -1,0 +1,9 @@
+{
+  "id": "0043",
+  "status": "ok",
+  "result": {
+    "returncode": 0,
+    "stdout": "## master...origin/master\n M CMakeLists.txt\n?? ApfsExport.cpp\n?? ApfsExtract.cpp\n",
+    "stderr": ""
+  }
+}

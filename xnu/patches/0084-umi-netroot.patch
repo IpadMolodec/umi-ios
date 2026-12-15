@@ -294,8 +294,7 @@ new file mode 100644
 +{
 +	int error = 0;
 +	caddr_t vaddr = NULL;
-+	uint64_t block = (uint64_t)buf_blkno(bp);
-+	uint64_t offset = block * NR_DISK_BLOCK;
++	uint64_t block = 0, offset = 0;
 +	uint32_t count = buf_count(bp);
 +
 +	buf_setresid(bp, count);
@@ -303,8 +302,17 @@ new file mode 100644
 +		error = EROFS;
 +		goto done;
 +	}
-+	if (buf_blkno(bp) < 0 || offset > nr.image_size ||
-+	    count > nr.image_size - offset) {
++	if (buf_blkno(bp) < 0) {
++		error = EINVAL;
++		goto done;
++	}
++	block = (uint64_t)buf_blkno(bp);
++	if (block > UINT64_MAX / NR_DISK_BLOCK) {
++		error = EINVAL;
++		goto done;
++	}
++	offset = block * NR_DISK_BLOCK;
++	if (offset > nr.image_size || count > nr.image_size - offset) {
 +		error = EINVAL;
 +		goto done;
 +	}

@@ -1,3 +1,12 @@
+## >>> UPDATE 2026-12-15 (Termux bridge + AppOS structural audit) <<<
+
+- The GitHub bridge now runs continuously with `python3 bridge/worker.py --watch` (15 s polling). User confirmed it is running.
+- Added fixed Termux operations `termux_apfs_files` and `termux_audit_appos` to `bridge/worker.py`, commit `aa00fd6`. No arbitrary shell or caller-supplied paths were introduced.
+- Task `0012` completed successfully: inventory of `/root/apfs-fuse` source/build tree was returned.
+- Task `0013` completed successfully. Structural audit of `/root/ios16-export-test/AppOS`: 163 directories, 884 regular files, 7,936,372 bytes, 0 symlinks, 0 special files, 2 zero-byte CodeSignature files, no broken symlinks, no hard-linked files. This is only a filesystem-structure report; it does NOT verify file contents against the source APFS image.
+- Interpretation: the export is not yet validated as a complete iOS AppOS tree. The earlier symlink-creation failure remains unresolved, and the zero-symlink result means symlink preservation has not been demonstrated. Do not build or flash a root image from this export yet.
+- Next: inspect the APFS exporter's symlink handling and implement a safe, deterministic export fix; then compare the exported tree against source metadata and run `tools/check-ios-rootfs.py` on the assembled root image. Keep IPSW/DMGs, root images, DTBs and device-specific dumps out of git. No destructive device operation.
+
 ## >>> UPDATE 2026-12-15 (APFS host preflight) <<<
 
 - Added `tools/check-ios-root-tools.sh` (commits `98fe105`, refined in `3ed380d`) as a read-only preflight matching the root-image builder's inputs. It checks required Linux tools, readable OS/SystemOS/AppOS DMGs, root/sudo, `/dev/fuse`, output path and available output space. It does not mount, export, or modify any image.

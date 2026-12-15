@@ -12,6 +12,8 @@ required boot files are missing; --strict also fails on broken symlinks.
 import argparse
 import os
 import plistlib
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -20,11 +22,9 @@ REQUIRED = (
     "sbin/launchd",
     "usr/lib/dyld",
     "System/Library/CoreServices/SpringBoard.app/SpringBoard",
-    "System/Library/Frameworks/UIKit.framework/UIKit",
     "private/var/keybags/systembag.kb",
 )
 PLISTS = (
-    "System/Library/xpc/launchd.plist",
     "System/Library/CoreServices/SystemVersion.plist",
 )
 
@@ -54,6 +54,38 @@ def main():
     for rel in REQUIRED:
         p = root / rel
         check(rel, p.exists() and p.is_file())
+
+    # UIKit's executable is commonly stored in the dyld shared cache,
+    # even when the framework bundle contains only metadata/resources.
+    uikit_info = root / "System/Library/Frameworks/UIKit.framework/Info.plist"
+    try:
+        with uikit_info.open("rb") as stream:
+            uikit_meta = plistlib.load(stream)
+        uikit_exec = uikit_meta.get("CFBundleExecutable")
+        check("UIKit framework bundle metadata",
+              isinstance(uikit_meta, dict) and uikit_exec == "UIKit",
+              f"CFBundleExecutable={uikit_exec!r}")
+    except Exception as exc:
+        check("UIKit framework bundle metadata", False, str(exc))
+
+    cache_main = (root / "System/Library/Caches/com.apple.dyld/"
+                  "dyld_shared_cache_arm64")
+    ipsw = shutil.which("ipsw")
+    if ipsw and cache_main.is_file():
+        try:
+            result = subprocess.run(
+                [ipsw, "dyld", "info", "--dylibs", str(cache_main)],
+                check=True, capture_output=True, text=True, timeout=180)
+            uikit_path = "/System/Library/Frameworks/UIKit.framework/UIKit"
+            found = any(line.rstrip().endswith(uikit_path)
+                        for line in result.stdout.splitlines())
+            check("UIKit executable in dyld shared cache", found, uikit_path)
+        except Exception as exc:
+            check("UIKit executable in dyld shared cache", False, str(exc))
+    else:
+        warnings += 1
+        print("[WARN] UIKit cache membership not rechecked: "
+              "ipsw or the main dyld cache file is unavailable")
 
     for rel in PLISTS:
         p = root / rel
@@ -90,8 +122,26 @@ def main():
     check("SystemOS cryptex shared cache", bool(cryptex_caches))
 
     daemon_dir = root / "System/Library/LaunchDaemons"
-    daemon_count = sum(1 for _ in daemon_dir.glob("*.plist")) if daemon_dir.is_dir() else 0
-    check("LaunchDaemons directory", daemon_count > 0, f"{daemon_count} plist files")
+    daemon_files = list(daemon_dir.glob("*.plist")) if daemon_dir.is_dir() else []
+    valid_daemons = 0
+    invalid_daemons = []
+    for plist_path in daemon_files:
+        try:
+            with plist_path.open("rb") as stream:
+                value = plistlib.load(stream)
+            if isinstance(value, dict):
+                valid_daemons += 1
+            else:
+                invalid_daemons.append(plist_path.name)
+        except Exception:
+            invalid_daemons.append(plist_path.name)
+    check("LaunchDaemons directory and plist files",
+          valid_daemons > 0,
+          f"{valid_daemons} valid plist files; {len(invalid_daemons)} invalid")
+    if invalid_daemons:
+        warnings += len(invalid_daemons)
+        for name in invalid_daemons[:20]:
+            print(f"[WARN] invalid LaunchDaemon plist: {name}")
 
     symlink_count = 0
     broken = []

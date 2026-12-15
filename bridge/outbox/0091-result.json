@@ -1,0 +1,9 @@
+{
+  "id": "0091",
+  "status": "ok",
+  "result": {
+    "returncode": 0,
+    "stdout": "ROOT: /root/ios16-export-test/OS-iofix-0087\nTOP LEVEL:\n  file               0 .file\n  dir             3452 System\n  dir             3452 bin\n  symlink           11 etc\n  dir             3452 sbin\n  dir             3452 usr\nSHALLOW TOTALS (root + one child level; not recursive):\ndirectories=13 files=9 symlinks=12 other=0\nregular_file_bytes=1092144 stat_errors=0\nNo file contents read; no files modified.\n",
+    "stderr": ""
+  }
+}

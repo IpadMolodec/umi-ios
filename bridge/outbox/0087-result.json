@@ -1,0 +1,9 @@
+{
+  "id": "0087",
+  "status": "error",
+  "result": {
+    "returncode": 5,
+    "stdout": "",
+    "stderr": "ABORT: destination already exists; refusing to overwrite: /root/ios16-export-test/OS-iofix-0087\n"
+  }
+}

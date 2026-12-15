@@ -68,7 +68,7 @@ The host prototype and an initial XNU root-device patch have now been added:
 
 The client calls `sweet_usb_probe()` and therefore requires the USB gadget mode selected by boot argument `sweetusb=2`. Host endpoint is `192.168.7.1:7777`; phone endpoint is `192.168.7.2`.
 
-This is source work only. The patch has not yet been applied to a full XNU source checkout, compiled, or boot-tested. In particular, we have not proven that the CDC-ECM interface reaches link-up and completes ARP/UDP early enough for the root-device request. A small independent protocol smoke test passed here (INFO, READ, bounds, WRITE rejection, loopback UDP and CRC). The committed full unittest suite has not yet been run in this environment.
+This is source work only. The patch has not yet been applied to a full XNU source checkout, compiled, or boot-tested. In particular, we have not proven that the CDC-ECM interface reaches link-up and completes ARP/UDP early enough for the root-device request. The committed host unittest suite passes locally: 11 tests, including INFO, READ, bounds, WRITE rejection, malformed packets, duplicate requests, CRC and a real loopback UDP file-server exchange. The host helper also passes `sh -n`.
 
 Next validation steps:
 

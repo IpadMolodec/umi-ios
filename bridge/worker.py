@@ -35,6 +35,8 @@ OPERATIONS = {
     "apfs_export_appos_checked": ["python3", "/root/umi-ios/bridge/scripts/export_appos_checked.py"],
     "apfs_export_systemos_checked": ["python3", "/root/umi-ios/bridge/scripts/export_systemos_checked.py"],
     "audit_appos_fresh": ["python3", "/root/tools/audit-apfs-export.py", "/root/ios16-export-test/AppOS-iofix-0076"],
+    "audit_systemos_fresh": ["python3", "/root/tools/audit-apfs-export.py", "/root/ios16-export-test/SystemOS-iofix-0082"],
+    "check_systemos_libstdcxx": ["python3", "/root/umi-ios/bridge/scripts/check_systemos_libstdcxx.py"],
     "apfs_patch_read_errors": ["python3", "/root/umi-ios/bridge/scripts/patch_apfsdir_read_errors.py"],
     "audit_appos": [
         "python3", "/root/tools/audit-apfs-export.py",
@@ -151,7 +153,7 @@ def run_operation(op):
         return {"returncode": 0, "stdout": "pong", "stderr": ""}
     p = subprocess.run(
         command, cwd=REPO, capture_output=True, text=True,
-        timeout=120 if op in ("audit_appos", "apfs_build", "apfs_export_systemos_checked") else 30, check=False,
+        timeout=120 if op in ("audit_appos", "audit_appos_fresh", "audit_systemos_fresh", "apfs_build", "apfs_export_systemos_checked", "check_systemos_libstdcxx") else 30, check=False,
     )
     return {
         "returncode": p.returncode,

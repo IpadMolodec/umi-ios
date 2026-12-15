@@ -8,6 +8,8 @@ import json
 import re
 import subprocess
 import sys
+import urllib.error
+import urllib.request
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
@@ -33,6 +35,7 @@ OPERATIONS = {
     "ios_recent_logs": [
         "find", "/root/umi-ios", "-maxdepth", "3", "-type", "f", "-name", "*.log",
     ],
+    "termux_agent_probe": None,
 }
 
 
@@ -73,6 +76,22 @@ def validate_task(raw, expected_id):
 
 def run_operation(op):
     command = OPERATIONS[op]
+    if op == "termux_agent_probe":
+        request = urllib.request.Request(
+            "http://127.0.0.1:18000/run",
+            data=b'{"task":"git_log"}',
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            urllib.request.urlopen(request, timeout=5)
+        except urllib.error.HTTPError as exc:
+            if exc.code == 403:
+                return {"returncode": 0, "stdout": "Termux agent reachable; authentication required (HTTP 403).", "stderr": ""}
+            return {"returncode": 1, "stdout": "", "stderr": f"Termux agent returned HTTP {exc.code}"}
+        except Exception as exc:
+            return {"returncode": 1, "stdout": "", "stderr": f"Termux agent unreachable: {exc}"}
+        return {"returncode": 0, "stdout": "Termux agent reachable; endpoint accepted unauthenticated request.", "stderr": ""}
     if command is None:
         return {"returncode": 0, "stdout": "pong", "stderr": ""}
     p = subprocess.run(

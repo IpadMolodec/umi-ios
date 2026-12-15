@@ -1,7 +1,7 @@
 diff --git a/bsd/kern/bsd_init.c b/bsd/kern/bsd_init.c
 --- a/bsd/kern/bsd_init.c
 +++ b/bsd/kern/bsd_init.c
-@@ -907,6 +907,20 @@
+@@ -907,5 +907,19 @@
  
  	if (!bsd_rooted_ramdisk()) {
  		boolean_t require_rootauth = FALSE;

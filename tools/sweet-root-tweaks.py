@@ -48,6 +48,7 @@ def save(path, data, uid, gid, mode, fmt=plistlib.FMT_BINARY):
 def merge_pref(root, name, values):
     """Merge keys into /var/mobile/Library/Preferences/NAME.plist (mobile, 0600)."""
     path = os.path.join(root, 'private/var/mobile/Library/Preferences', name + '.plist')
+    os.makedirs(os.path.dirname(path), exist_ok=True)
     data = load(path) if os.path.exists(path) else {}
     data.update(values)
     save(path, data, MOBILE, MOBILE, 0o600)

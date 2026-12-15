@@ -179,12 +179,12 @@ def process_pending():
     names = git("ls-tree", "-r", "--name-only", f"origin/{BRANCH}", "--", "bridge/inbox")
     task_paths = sorted(
         line.strip() for line in names.splitlines()
-        if re.fullmatch(r"bridge/inbox/[A-Za-z0-9]{1,32}-[A-Za-z0-9_-]+\\.json", line.strip())
+        if re.fullmatch(r"bridge/inbox/[A-Za-z0-9]{1,32}-[A-Za-z0-9_-]+\.json", line.strip())
     )
 
     for path in task_paths:
         filename_match = re.fullmatch(
-            r"bridge/inbox/([A-Za-z0-9]{1,32})-[A-Za-z0-9_-]+\\.json", path
+            r"bridge/inbox/([A-Za-z0-9]{1,32})-[A-Za-z0-9_-]+\.json", path
         )
         if filename_match is None:
             continue

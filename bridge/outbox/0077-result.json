@@ -1,0 +1,9 @@
+{
+  "id": "0077",
+  "status": "ok",
+  "result": {
+    "returncode": 0,
+    "stdout": "Root: /root/ios16-export-test/AppOS-iofix-0076\nDirectories: 163\nRegular files: 884\nSymlinks: 0\nSpecial files: 0\nRegular-file bytes: 7936372\nZero-length regular files: 2\nFiles with link count > 1: 0\nMost common modes:\n  0644: 869\n  0755: 178\nObserved UIDs: 0(1047)\nObserved GIDs: 0(1047)\nBroken symlinks: 0\nSpecial files: 0\nZero-length files: 2\n  System/Library/UserNotifications/Bundles/com.apple.Safari.PasswordBreachNotifications.bundle/_CodeSignature/CodeSignature\n  System/Library/PreferencesSyncBundles/SafariWatchPreferenceSyncServer.bundle/_CodeSignature/CodeSignature\nAudit complete. This is a structural report, not a source-integrity check.\n",
+    "stderr": ""
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "id": "0052",
+  "status": "ok",
+  "result": {
+    "returncode": 0,
+    "stdout": "PATCHED: restored CheckSetupEncryption return/closing brace and removed only the orphaned legacy tail.\nBACKUP: /root/apfs-fuse/ApfsLib/DiskImageFile.cpp.bridge-backup\n",
+    "stderr": ""
+  }
+}

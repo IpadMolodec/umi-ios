@@ -1,0 +1,5 @@
+{
+  "id": "0010",
+  "op": "termux_git_status",
+  "args": {}
+}

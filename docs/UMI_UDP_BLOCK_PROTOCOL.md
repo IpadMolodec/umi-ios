@@ -10,8 +10,9 @@ on UMI hardware. It requires boot arguments `rd=netroot0 sweetusb=2`.
 - Expected phone peer: `192.168.7.2`.
 - The server binds to the host address and silently ignores datagrams from every
   other source IPv4 address.
-- The operator must pass one explicit image path. It is opened with `rb`; the
-  server never creates, truncates, or writes an image.
+- The operator must pass one explicit regular image-file path. Directories and
+  block devices are rejected; the file is opened with `rb`. The server never
+  creates, truncates, or writes an image.
 - This is a lab transport, not an authenticated network protocol. Use only on
   the direct USB-ECM link, not on an untrusted LAN.
 

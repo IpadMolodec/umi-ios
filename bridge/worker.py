@@ -38,6 +38,7 @@ OPERATIONS = {
     "apfs_symlink_definitions": ["grep", "-R", "-n", "-E", "SYMLINK_EA_NAME|XATTR_DATA_STREAM|XATTR_DATA_EMBEDDED|#define.*XATTR", "/root/apfs-fuse"],
     "apfs_readfile_source": ["grep", "-n", "-A55", "-B12", "ReadFile", "/root/apfs-fuse/ApfsLib/ApfsDir.cpp"],
     "apfs_readblocks_source": ["grep", "-R", "-n", "-A35", "-B8", "ReadBlocks", "/root/apfs-fuse/ApfsLib"],
+    "apfs_container_readblocks_source": ["grep", "-R", "-n", "-A45", "-B10", "ApfsContainer::ReadBlocks", "/root/apfs-fuse/ApfsLib"],
     "ios_recent_logs": [
         "find", "/root/umi-ios", "-maxdepth", "3", "-type", "f", "-name", "*.log",
     ],

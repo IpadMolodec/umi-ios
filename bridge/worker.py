@@ -4,6 +4,8 @@
 # paths, URLs, or shell fragments.
 
 import argparse
+import fcntl
+import hashlib
 import json
 import re
 import subprocess
@@ -169,20 +171,32 @@ def run_operation(op):
     }
 
 
-def remote_has_result(task_id):
+def remote_has_result(task_id, task_sha256):
+    """A result is reusable only for the exact bytes of the queued task."""
     path = f"bridge/outbox/{task_id}-result.json"
     p = subprocess.run(
-        ["git", "cat-file", "-e", f"origin/{BRANCH}:{path}"],
+        ["git", "show", f"origin/{BRANCH}:{path}"],
         cwd=REPO, capture_output=True, text=True, check=False,
     )
-    return p.returncode == 0
+    if p.returncode != 0:
+        return False
+    try:
+        existing = json.loads(p.stdout)
+    except json.JSONDecodeError:
+        return False
+    return (
+        existing.get("id") == task_id
+        and existing.get("task_sha256") == task_sha256
+        and isinstance(existing.get("result"), dict)
+    )
 
 
-def publish(task_id, result):
+def publish(task_id, op, task_sha256, result):
     out_path = REPO / "bridge" / "outbox" / f"{task_id}-result.json"
     out_path.parent.mkdir(parents=True, exist_ok=True)
     payload = json.dumps(
-        {"id": task_id, "status": "ok" if result.get("returncode") == 0 else "error",
+        {"id": task_id, "op": op, "task_sha256": task_sha256,
+         "status": "ok" if result.get("returncode") == 0 else "error",
          "result": result},
         ensure_ascii=False, indent=2,
     ) + "\n"
@@ -213,13 +227,14 @@ def process_pending():
         if filename_match is None:
             continue
         task_id = filename_match.group(1)
-        if remote_has_result(task_id):
-            continue
         raw = subprocess.run(
             ["git", "show", f"origin/{BRANCH}:{path}"],
             cwd=REPO, capture_output=True, check=False, timeout=15,
         )
         if raw.returncode != 0:
+            continue
+        task_sha256 = hashlib.sha256(raw.stdout).hexdigest()
+        if remote_has_result(task_id, task_sha256):
             continue
         try:
             op = validate_task(raw.stdout, task_id)
@@ -227,8 +242,8 @@ def process_pending():
         except Exception as exc:
             op = "invalid task"
             result = {"returncode": 1, "stdout": "", "stderr": str(exc)[:MAX_STDERR]}
-        publish(task_id, result)
-        print(f"Processed {task_id}: {op}", flush=True)
+        publish(task_id, op, task_sha256, result)
+        print(f"Processed {task_id}: {op} [{task_sha256[:12]}]", flush=True)
         return True
 
     return False
@@ -252,15 +267,23 @@ def main():
             "switch branches manually before running"
         )
 
-    while True:
-        processed = process_pending()
-        if not args.watch:
+    # Serialize workers sharing this Termux/Debian filesystem. This prevents
+    # two local worker processes from executing/publishing the same inbox item.
+    lock_path = Path("/tmp/umi-bridge-worker.lock")
+    with lock_path.open("w", encoding="utf-8") as lock_file:
+        try:
+            fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as exc:
+            raise WorkerError("another bridge worker already holds the local lock") from exc
+        while True:
+            processed = process_pending()
+            if not args.watch:
+                if not processed:
+                    print("No pending tasks.")
+                return 0
             if not processed:
-                print("No pending tasks.")
-            return 0
-        if not processed:
-            print(f"No pending tasks; next poll in {args.interval}s.", flush=True)
-            time.sleep(args.interval)
+                print(f"No pending tasks; next poll in {args.interval}s.", flush=True)
+                time.sleep(args.interval)
 
 
 if __name__ == "__main__":

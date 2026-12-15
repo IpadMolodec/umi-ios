@@ -32,6 +32,8 @@ OPERATIONS = {
     "apfs_io_review": ["python3", "/root/umi-ios/bridge/scripts/apfs_io_review.py"],
     "apfs_fix_diskimagefile_syntax": ["python3", "/root/umi-ios/bridge/scripts/fix_diskimagefile_syntax.py"],
     "apfs_build": ["cmake", "--build", "/root/apfs-fuse/build", "-j2"],
+    "apfs_export_appos_checked": ["python3", "/root/umi-ios/bridge/scripts/export_appos_checked.py"],
+    "audit_appos_fresh": ["python3", "/root/tools/audit-apfs-export.py", "/root/ios16-export-test/AppOS-iofix-0076"],
     "apfs_patch_read_errors": ["python3", "/root/umi-ios/bridge/scripts/patch_apfsdir_read_errors.py"],
     "audit_appos": [
         "python3", "/root/tools/audit-apfs-export.py",

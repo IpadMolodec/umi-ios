@@ -1,9 +1,9 @@
 {
   "id": "0045",
-  "status": "error",
+  "status": "ok",
   "result": {
-    "returncode": 1,
-    "stdout": "",
-    "stderr": "operation is not allowlisted"
+    "returncode": 0,
+    "stdout": "/root/apfs-fuse/ApfsLib/DeviceDMG.cpp:159:\tm_img.Read(m_img.GetContentSize() - 0x200, &koly, sizeof(koly));\n/root/apfs-fuse/ApfsLib/DeviceDMG.cpp:250:\t\tm_img.Read(offs + m_offset, data, len);\n/root/apfs-fuse/ApfsLib/DeviceDMG.cpp:304:\t\t\tm_img.Read(rd_offs + sect.dmg_offset + m_offset, bdata, rd_size);\n/root/apfs-fuse/ApfsLib/DeviceDMG.cpp:335:\t\t\t\tm_img.Read(sect.dmg_offset + m_offset, compr_buf, sect.dmg_length);\n/root/apfs-fuse/ApfsLib/DeviceDMG.cpp:369:\t\t\t\tm_img.Read(sect.dmg_offset + m_offset, compr_buf, sect.dmg_length);\n/root/apfs-fuse/ApfsLib/DeviceDMG.cpp:424:\tm_img.Read(off, xmldata.data(), size);\n/root/apfs-fuse/ApfsLib/DeviceSparseImage.cpp:95:\tm_img.Read(0, &hdr, sizeof(hdr));\n/root/apfs-fuse/ApfsLib/DeviceSparseImage.cpp:123:\t\tm_img.Read(next, &idx, sizeof(idx));\n/root/apfs-fuse/ApfsLib/DeviceSparseImage.cpp:173:\t\t\tm_img.Read(chunk_base + chunk_offs, bdata, read_size);\n/root/apfs-fuse/ApfsLib/DiskImageFile.cpp:181:void DiskImageFile::Read(uint64_t off, void * data, size_t size)\n",
+    "stderr": ""
   }
 }

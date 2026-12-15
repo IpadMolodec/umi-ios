@@ -1,0 +1,9 @@
+{
+  "id": "0083",
+  "status": "ok",
+  "result": {
+    "returncode": 0,
+    "stdout": "Root: /root/ios16-export-test/SystemOS-iofix-0082\nDirectories: 634\nRegular files: 1457\nSymlinks: 2\nSpecial files: 0\nRegular-file bytes: 3360034133\nZero-length regular files: 0\nFiles with link count > 1: 0\nMost common modes:\n  0644: 1394\n  0755: 695\n  0444: 2\nObserved UIDs: 0(2091)\nObserved GIDs: 0(2091)\nBroken symlinks: 0\nSpecial files: 0\nZero-length files: 0\nAudit complete. This is a structural report, not a source-integrity check.\n",
+    "stderr": ""
+  }
+}

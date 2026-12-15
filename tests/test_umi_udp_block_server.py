@@ -1,12 +1,25 @@
+import importlib.util
 import io
-import struct
+from pathlib import Path
 import unittest
 import zlib
 
-from tools.umi_udp_block_server import (
-    MAGIC, VERSION, OP_READ, OP_WRITE, STATUS_OK, STATUS_RANGE,
-    STATUS_UNSUPPORTED, MAX_PAYLOAD, REQUEST, RESPONSE, handle_packet,
-)
+MODULE_PATH = Path(__file__).resolve().parents[1] / "tools" / "umi_udp_block_server.py"
+SPEC = importlib.util.spec_from_file_location("umi_udp_block_server", MODULE_PATH)
+SERVER = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(SERVER)
+
+MAGIC = SERVER.MAGIC
+VERSION = SERVER.VERSION
+OP_READ = SERVER.OP_READ
+OP_WRITE = SERVER.OP_WRITE
+STATUS_OK = SERVER.STATUS_OK
+STATUS_RANGE = SERVER.STATUS_RANGE
+STATUS_UNSUPPORTED = SERVER.STATUS_UNSUPPORTED
+MAX_PAYLOAD = SERVER.MAX_PAYLOAD
+REQUEST = SERVER.REQUEST
+RESPONSE = SERVER.RESPONSE
+handle_packet = SERVER.handle_packet
 
 
 class ProtocolTests(unittest.TestCase):

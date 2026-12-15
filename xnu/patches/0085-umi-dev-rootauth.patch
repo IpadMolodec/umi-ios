@@ -1,7 +1,7 @@
 diff --git a/bsd/kern/bsd_init.c b/bsd/kern/bsd_init.c
 --- a/bsd/kern/bsd_init.c
 +++ b/bsd/kern/bsd_init.c
-@@ -908,6 +908,20 @@
+@@ -907,6 +907,20 @@
  
  	if (!bsd_rooted_ramdisk()) {
  		boolean_t require_rootauth = FALSE;
@@ -22,7 +22,7 @@ diff --git a/bsd/kern/bsd_init.c b/bsd/kern/bsd_init.c
  
  #if XNU_TARGET_OS_OSX && defined(__arm64__)
  #if CONFIG_IMAGEBOOT
-@@ -921,10 +935,12 @@
+@@ -919,10 +933,12 @@
  #endif // XNU_TARGET_OS_OSX && defined(__arm64__)
  
 -		if (require_rootauth) {

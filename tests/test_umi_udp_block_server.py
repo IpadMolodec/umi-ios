@@ -1,6 +1,11 @@
 import importlib.util
 import io
 from pathlib import Path
+import socket
+import subprocess
+import sys
+import tempfile
+import time
 import unittest
 import zlib
 
@@ -85,6 +90,49 @@ class ProtocolTests(unittest.TestCase):
         packet = handle_packet(
             self.request(length=0), self.image, len(self.data))
         self.assertNotEqual(self.response(packet)[0][2], STATUS_OK)
+
+    def test_udp_server_reads_disposable_image_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            image_path = Path(directory) / "disposable.img"
+            image_path.write_bytes(self.data)
+            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+                probe.bind(("127.0.0.1", 0))
+                port = probe.getsockname()[1]
+
+            process = subprocess.Popen([
+                sys.executable, str(MODULE_PATH), str(image_path),
+                "--bind", "127.0.0.1", "--peer", "127.0.0.1",
+                "--port", str(port),
+            ], stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+            try:
+                with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as client:
+                    client.settimeout(0.15)
+                    request = self.request(request_id=1234, offset=100, length=512)
+                    response = None
+                    deadline = time.monotonic() + 4
+                    while time.monotonic() < deadline:
+                        if process.poll() is not None:
+                            self.fail(process.stderr.read().decode("utf-8", "replace"))
+                        client.sendto(request, ("127.0.0.1", port))
+                        try:
+                            response, _ = client.recvfrom(2048)
+                            break
+                        except socket.timeout:
+                            continue
+                    self.assertIsNotNone(response, "server did not answer before timeout")
+                    fields, payload = self.response(response)
+                    self.assertEqual(fields[2], STATUS_OK)
+                    self.assertEqual(fields[4], 1234)
+                    self.assertEqual(fields[5], 100)
+                    self.assertEqual(payload, self.data[100:612])
+                    self.assertEqual(fields[7], zlib.crc32(payload) & 0xFFFFFFFF)
+            finally:
+                process.terminate()
+                try:
+                    process.wait(timeout=2)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.wait(timeout=2)
 
 
 if __name__ == "__main__":

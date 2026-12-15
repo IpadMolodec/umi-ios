@@ -1,6 +1,10 @@
 name: sync-ios-sweet-tools
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/sync-ios-sweet-tools.yml"
   # 07:00 Asia/Yekaterinburg (UTC+5). GitHub may start scheduled jobs late.
   schedule:
     - cron: "0 2 15-31 12 *"

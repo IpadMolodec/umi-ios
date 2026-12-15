@@ -1,3 +1,9 @@
+## >>> UPDATE 2026-12-15 (APFS exporter source inspection bridge) <<<
+
+- Added fixed worker operation `termux_apfs_export_source` in commit `d422034`. It dispatches only to the named Termux Agent task `apfs_export_source`; it does not accept paths or shell commands from GitHub task JSON.
+- This operation is intentionally not queued yet: the running Termux Agent does not currently have `apfs_export_source` in its allowlist. Add one fixed read-only command for `sed -n '1,240p' /root/apfs-fuse/ApfsExport.cpp`, compile-check the agent, and restart it before queuing task 0014.
+- The source read is needed to diagnose why the existing APFS export failed while creating symlinks. Do not retry root-image assembly until symlink creation/preservation is understood and the full rootfs validator passes.
+
 ## >>> UPDATE 2026-12-15 (Termux bridge + AppOS structural audit) <<<
 
 - The GitHub bridge now runs continuously with `python3 bridge/worker.py --watch` (15 s polling). User confirmed it is running.

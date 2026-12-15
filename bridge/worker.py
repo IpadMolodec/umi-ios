@@ -33,6 +33,7 @@ OPERATIONS = {
         "python3", "/root/tools/audit-apfs-export.py",
         "/root/ios16-export-test/AppOS",
     ],
+    "apfs_dir_attribute_source": ["grep", "-n", "-A90", "-B15", "GetAttribute", "/root/apfs-fuse/ApfsLib/ApfsDir.cpp"],
     "ios_recent_logs": [
         "find", "/root/umi-ios", "-maxdepth", "3", "-type", "f", "-name", "*.log",
     ],

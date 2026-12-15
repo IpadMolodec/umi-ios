@@ -28,11 +28,21 @@ Proposed boot argument: `rd= filehfs0` (final spelling not selected).
 
 The extent map must support fragmented files, sparse-file holes, large files, and the filesystem's actual block size. Sparse holes must read as zeroes. The implementation must reject unsupported extent formats rather than guessing.
 
-## Critical feasibility gate: Android encryption
+## Critical feasibility gate: Android encryption (device result: blocked)
 
-Raw physical reads do not automatically provide the same bytes that Android's VFS returns for an encrypted file. If the image file is protected by fscrypt/file-based encryption, raw extent reads may return ciphertext. Metadata encryption may also prevent parsing filesystem metadata before the relevant keys are available.
+The device's read-only report supplied on 2026-12-15 shows:
 
-Therefore, identifying ext4 versus F2FS is not enough. Before implementing the parser, establish whether a chosen image file can be read as plaintext from raw UFS without Android userspace keys. Do not assume that a normal file under `/data` is suitable.
+- `/data` is mounted as F2FS on `/dev/block/dm-64`.
+- Mount options include `inlinecrypt`.
+- `ro.crypto.state=encrypted`.
+- `ro.crypto.type=file` (file-based encryption / fscrypt).
+- `ro.crypto.metadata.enabled=true`.
+
+This is a hard blocker for the proposed raw-UFS file-backed design in its current form. The raw UFS driver sees the physical storage below Android's device-mapper encryption layers, not the decrypted `/dev/block/dm-64` view. Metadata encryption means a parser operating directly on the raw partition cannot assume it can even read F2FS metadata as plaintext. File-based encryption additionally means file contents may be ciphertext without the relevant fscrypt keys.
+
+Do not start an F2FS parser against the raw userdata partition: it would be operating on encrypted data, not a normal F2FS volume. Do not inspect or export device-mapper crypt tables because they may disclose key material. The current XNU path has no demonstrated way to recreate Android's dm-crypt/fscrypt key setup or obtain the required keys before root mount.
+
+Conclusion: the file-backed image inside the existing `/data` partition is not a viable non-destructive transport with the current boot architecture. Reopen this path only if a separately verified plaintext block interface is available to XNU without Android userspace secrets. No such interface is currently known.
 
 ## Rejected shortcuts
 
@@ -40,11 +50,11 @@ Therefore, identifying ext4 versus F2FS is not enough. Before implementing the p
 - The existing `shim/ufs.c` is an early read-only hardware probe. It is not a filesystem parser or a file-backed root device.
 - Pointing `ufsroot=` at userdata exposes the entire raw partition. It does not locate a file within Android userdata and is not acceptable for the non-destructive milestone.
 
-## Next validation steps
+## Next transport direction
 
-1. Read-only identify userdata filesystem, block size, partition geometry, and encryption state.
-2. Determine whether an unencrypted, raw-readable image file is possible without changing the existing Android data layout.
-3. Only then choose an ext4 or F2FS parser and build host-side tests against disposable filesystem images.
-4. Add the virtual BSD device only after the parser and extent mapper pass tests.
+1. Stop work on a raw-UFS F2FS parser for the current encrypted userdata layout.
+2. Investigate non-destructive alternatives that do not require XNU to decrypt Android userdata: a host-provided read-only block stream over a supported transport, or a separately available unencrypted storage region that already exists and can be used without repartitioning.
+3. For any candidate, prove the complete data path and memory/throughput requirements on the host before modifying the boot chain.
+4. Keep the existing rootfs image and staging tree unchanged.
 
 Safety invariant: no GPT edits, no formatting, no writes to userdata, no `fastboot flash`. Hardware tests remain temporary `fastboot boot` only.

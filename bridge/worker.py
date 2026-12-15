@@ -220,6 +220,19 @@ def process_pending():
         if re.fullmatch(r"bridge/inbox/[A-Za-z0-9]{1,32}-[A-Za-z0-9_-]+\.json", line.strip())
     )
 
+    # Result paths are keyed only by task ID. Reject duplicate IDs before
+    # processing so two inbox files cannot overwrite the same result.
+    ids = []
+    for task_path in task_paths:
+        match = re.fullmatch(
+            r"bridge/inbox/([A-Za-z0-9]{1,32})-[A-Za-z0-9_-]+\\.json", task_path
+        )
+        if match:
+            ids.append(match.group(1))
+    duplicates = sorted({task_id for task_id in ids if ids.count(task_id) > 1})
+    if duplicates:
+        raise WorkerError("duplicate task IDs in inbox: " + ", ".join(duplicates))
+
     for path in task_paths:
         filename_match = re.fullmatch(
             r"bridge/inbox/([A-Za-z0-9]{1,32})-[A-Za-z0-9_-]+\.json", path

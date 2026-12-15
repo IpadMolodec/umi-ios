@@ -1,7 +1,7 @@
 diff --git a/bsd/conf/files b/bsd/conf/files
 --- a/bsd/conf/files
 +++ b/bsd/conf/files
-@@ -104,6 +104,7 @@
+@@ -104,7 +104,8 @@
  bsd/dev/random/randomdev.c		standard
  
  bsd/dev/memdev.c			standard
@@ -13,7 +13,7 @@ diff --git a/bsd/conf/files b/bsd/conf/files
 diff --git a/iokit/bsddev/IOKitBSDInit.cpp b/iokit/bsddev/IOKitBSDInit.cpp
 --- a/iokit/bsddev/IOKitBSDInit.cpp
 +++ b/iokit/bsddev/IOKitBSDInit.cpp
-@@ -766,6 +766,20 @@
+@@ -766,4 +766,20 @@
  #if defined(ARM64_BOARD_CONFIG_SWEET)
 +	//
 +	//	SWEET: root on a read-only image served over USB CDC-ECM.
@@ -38,7 +38,7 @@ diff --git a/bsd/dev/sweet_netroot.c b/bsd/dev/sweet_netroot.c
 new file mode 100644
 --- /dev/null
 +++ b/bsd/dev/sweet_netroot.c
-@@ -0,0 +1,365 @@
+@@ -0,0 +1,409 @@
 +/*
 + * SWEET read-only network root block device.
 + *
@@ -209,7 +209,7 @@ new file mode 100644
 +
 +			error = sock_receive(nr.so, &rmsg, MSG_DONTWAIT, &received);
 +			if (error == EWOULDBLOCK || error == EAGAIN) {
-+				delay(1);
++				delay(1000);
 +				continue;
 +			}
 +			if (error) {

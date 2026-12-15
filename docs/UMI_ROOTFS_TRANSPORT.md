@@ -98,3 +98,16 @@ No GitHub Actions run, device boot, or storage modification has been performed f
 - No `fastboot flash`.
 - Hardware tests, when justified, use temporary `fastboot boot` only.
 - Never describe the rootfs image as a bootable firmware until XNU mounts it and reaches userspace on UMI.
+
+### HFS root mount and root-auth audit (2026-12-15)
+
+The XNU 8796.141.3 source audit corrected an earlier assumption about root mount flags:
+
+- `vfs_rootmountalloc_internal()` initializes every root mount with `MNT_RDONLY | MNT_ROOTFS` before calling the filesystem's mount operation.
+- Therefore HFS `hfs_mountfs()` sees `ronly == true` for the initial root mount. The network block device's read-only policy is consistent with the VFS root-mount default; no separate `MNT_RDONLY` patch is needed for this path.
+- HFS still enters its journal initialization path for a journaled root volume because `hfs_early_journal_init()` only takes the read-only/clean-journal early exit when the mount is *not* `MNT_ROOTFS`. A clean journal and the exact behavior of journal open/replay against a write-rejecting device still need validation. The current root image is journaled, so this remains an unresolved mount risk.
+- After root mount, non-macOS XNU sets `require_rootauth = TRUE` and panics if `VNOP_IOCTL(rootvnode, FSIOC_KERNEL_ROOTAUTH, ...)` fails.
+- The audited HFS vnode ioctl implementation `hfs_vnop_ioctl()` has no `FSIOC_KERNEL_ROOTAUTH` case and returns `ENOTTY` in its default branch. Thus an HFS/HFSX root is expected to fail the later root-authentication check unless a narrowly scoped development-only exception is added for `rd=netroot0`.
+- Any such exception must be explicit, opt-in, limited to this experimental network root, and loudly logged. It would disable the kernel's sealed-root authentication for this development boot and must not be presented as production-safe.
+
+This source audit does not prove a successful HFS mount or boot. No kernel compilation, device boot, or storage write was performed.

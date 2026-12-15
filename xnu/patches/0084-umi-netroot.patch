@@ -1,0 +1,458 @@
+diff --git a/bsd/conf/files b/bsd/conf/files
+--- a/bsd/conf/files
++++ b/bsd/conf/files
+@@ -104,7 +104,8 @@
+ bsd/dev/random/randomdev.c		standard
+ 
+ bsd/dev/memdev.c			standard
+ bsd/dev/sweet_ufs.c			standard
++bsd/dev/sweet_netroot.c			standard
+ bsd/dev/mem.c				standard
+ bsd/dev/munge.c 			optional config_requires_u32_munging
+ bsd/dev/unix_startup.c			standard
+diff --git a/iokit/bsddev/IOKitBSDInit.cpp b/iokit/bsddev/IOKitBSDInit.cpp
+--- a/iokit/bsddev/IOKitBSDInit.cpp
++++ b/iokit/bsddev/IOKitBSDInit.cpp
+@@ -787,7 +787,20 @@
+ 			sweet_usb_probe();
+ 		}
+ 	}
+ 
++	//
++	//	UMI: root on a read-only image served over USB CDC-ECM.
++	//
++	if (strcmp(rdBootVar, "netroot0") == 0) {
++		extern int sweet_netroot_rootdev(dev_t *dev);
++		OSSafeReleaseNULL(matching);
++		int net_error = sweet_netroot_rootdev(root);
++		if (net_error) {
++			panic("IOFindBSDRoot: UMI network root unavailable: %d", net_error);
++		}
++		strlcpy(rootName, rdBootVar, rootNameSize);
++		IOLog("BSD root: %s, major %d, minor %d\n", rootName, major(*root), minor(*root));
++		*oflags = 0;
++		goto iofrootx;
++	}
++
+ //
+ //	SWEET: root on a GPT partition of the internal UFS (bsd/dev/sweet_ufs.c)
+ //
+diff --git a/bsd/dev/sweet_netroot.c b/bsd/dev/sweet_netroot.c
+new file mode 100644
+--- /dev/null
++++ b/bsd/dev/sweet_netroot.c
+@@ -0,0 +1,414 @@
++/*
++ * UMI read-only network root block device.
++ *
++ * The host serves one explicitly selected image over the phone's USB CDC-ECM
++ * interface. This driver is intentionally serialized and conservative:
++ * one UDP request at a time, bounded datagrams, bounded retries, strict peer
++ * and response validation, CRC32, and no write operation.
++ *
++ * Boot argument: rd=netroot0
++ * Host:          192.168.7.1:7777
++ * Phone:         192.168.7.2
++ */
++#if defined(ARM64_BOARD_CONFIG_SWEET)
++#include <sys/param.h>
++#include <sys/systm.h>
++#include <sys/buf.h>
++#include <sys/conf.h>
++#include <sys/disk.h>
++#include <sys/errno.h>
++#include <sys/proc.h>
++#include <sys/socket.h>
++#include <sys/uio.h>
++#include <sys/kpi_socket.h>
++#include <sys/fcntl.h>
++#include <netinet/in.h>
++#include <kern/locks.h>
++#include <kern/clock.h>
++#include <machine/machine_routines.h>
++#include <libkern/libkern.h>
++#include <miscfs/devfs/devfs.h>
++#include <pexpert/pexpert.h>
++
++extern void sweet_usb_probe(void);
++
++#define NR_MAGIC                "UMIB"
++#define NR_VERSION              1
++#define NR_OP_READ              1
++#define NR_OP_INFO              3
++#define NR_STATUS_OK            0
++#define NR_REQUEST_SIZE         20
++#define NR_RESPONSE_SIZE        26
++#define NR_MAX_DATA             1024
++#define NR_REPLY_SIZE           (NR_RESPONSE_SIZE + NR_MAX_DATA)
++#define NR_PORT                 7777
++#define NR_RETRIES              5
++#define NR_WAIT_NS              (2ull * NSEC_PER_SEC)
++#define NR_DISK_BLOCK           DEV_BSIZE
++
++struct netroot_state {
++	socket_t so;
++	uint64_t image_size;
++	uint32_t request_id;
++	int bmajor;
++	dev_t bdev;
++	bool ready;
++};
++
++static struct netroot_state nr;
++static LCK_GRP_DECLARE(netroot_grp, "sweet_netroot");
++static LCK_MTX_DECLARE(netroot_lock, &netroot_grp);
++
++static void
++nr_put16(uint8_t *p, uint16_t v)
++{
++	p[0] = (uint8_t)(v >> 8);
++	p[1] = (uint8_t)v;
++}
++
++static void
++nr_put32(uint8_t *p, uint32_t v)
++{
++	p[0] = (uint8_t)(v >> 24);
++	p[1] = (uint8_t)(v >> 16);
++	p[2] = (uint8_t)(v >> 8);
++	p[3] = (uint8_t)v;
++}
++
++static void
++nr_put64(uint8_t *p, uint64_t v)
++{
++	nr_put32(p, (uint32_t)(v >> 32));
++	nr_put32(p + 4, (uint32_t)v);
++}
++
++static uint16_t
++nr_get16(const uint8_t *p)
++{
++	return ((uint16_t)p[0] << 8) | p[1];
++}
++
++static uint32_t
++nr_get32(const uint8_t *p)
++{
++	return ((uint32_t)p[0] << 24) | ((uint32_t)p[1] << 16) |
++	    ((uint32_t)p[2] << 8) | p[3];
++}
++
++static uint64_t
++nr_get64(const uint8_t *p)
++{
++	return ((uint64_t)nr_get32(p) << 32) | nr_get32(p + 4);
++}
++
++static uint32_t
++nr_crc32(const uint8_t *data, size_t length)
++{
++	uint32_t crc = 0xffffffffu;
++	for (size_t i = 0; i < length; i++) {
++		crc ^= data[i];
++		for (unsigned bit = 0; bit < 8; bit++) {
++			crc = (crc >> 1) ^ (0xedb88320u & (0u - (crc & 1u)));
++		}
++	}
++	return ~crc;
++}
++
++static int
++nr_exchange(uint8_t opcode, uint64_t offset, uint16_t length,
++    uint8_t *payload, size_t *payload_length)
++{
++	uint8_t request[NR_REQUEST_SIZE];
++	uint8_t reply[NR_REPLY_SIZE];
++	struct sockaddr_in server;
++	uint32_t id = ++nr.request_id;
++
++	bzero(request, sizeof(request));
++	memcpy(request, NR_MAGIC, 4);
++	request[4] = NR_VERSION;
++	request[5] = opcode;
++	nr_put32(request + 6, id);
++	nr_put64(request + 10, offset);
++	nr_put16(request + 18, length);
++
++	bzero(&server, sizeof(server));
++	server.sin_len = sizeof(server);
++	server.sin_family = AF_INET;
++	server.sin_port = htons(NR_PORT);
++	server.sin_addr.s_addr = htonl(0xc0a80701); /* 192.168.7.1 */
++
++	for (unsigned attempt = 0; attempt < NR_RETRIES; attempt++) {
++		struct iovec siov = { .iov_base = request, .iov_len = sizeof(request) };
++		struct msghdr smsg;
++		size_t sent = 0;
++		bzero(&smsg, sizeof(smsg));
++		smsg.msg_name = &server;
++		smsg.msg_namelen = sizeof(server);
++		smsg.msg_iov = &siov;
++		smsg.msg_iovlen = 1;
++		errno_t error = sock_send(nr.so, &smsg, MSG_DONTWAIT, &sent);
++		if (error || sent != sizeof(request)) {
++			if (attempt + 1 == NR_RETRIES) {
++				return error ? error : EIO;
++			}
++			delay(500000);
++			continue;
++		}
++
++		uint64_t interval, deadline;
++		nanoseconds_to_absolutetime(NR_WAIT_NS, &interval);
++		deadline = mach_absolute_time() + interval;
++		while (mach_absolute_time() < deadline) {
++			struct sockaddr_in from;
++			struct iovec riov = { .iov_base = reply, .iov_len = sizeof(reply) };
++			struct msghdr rmsg;
++			size_t received = 0;
++			bzero(&from, sizeof(from));
++			bzero(&rmsg, sizeof(rmsg));
++			rmsg.msg_name = &from;
++			rmsg.msg_namelen = sizeof(from);
++			rmsg.msg_iov = &riov;
++			rmsg.msg_iovlen = 1;
++
++			error = sock_receive(nr.so, &rmsg, MSG_DONTWAIT, &received);
++			if (error == EWOULDBLOCK || error == EAGAIN) {
++				delay(1000);
++				continue;
++			}
++			if (error) {
++				return error;
++			}
++			if ((rmsg.msg_flags & MSG_TRUNC) ||
++			    rmsg.msg_namelen < sizeof(from) ||
++			    from.sin_family != AF_INET ||
++			    from.sin_addr.s_addr != server.sin_addr.s_addr ||
++			    from.sin_port != server.sin_port) {
++				continue;
++			}
++			if (received < NR_RESPONSE_SIZE ||
++			    memcmp(reply, NR_MAGIC, 4) != 0 ||
++			    reply[4] != NR_VERSION ||
++			    reply[5] != NR_STATUS_OK ||
++			    nr_get16(reply + 6) != 0 ||
++			    nr_get32(reply + 8) != id ||
++			    nr_get64(reply + 12) != offset) {
++				continue;
++			}
++			uint16_t response_length = nr_get16(reply + 20);
++			if (received != NR_RESPONSE_SIZE + response_length ||
++			    response_length > NR_MAX_DATA ||
++			    nr_get32(reply + 22) != nr_crc32(reply + NR_RESPONSE_SIZE,
++			    response_length)) {
++				continue;
++			}
++			if ((opcode == NR_OP_READ && response_length != length) ||
++			    (opcode == NR_OP_INFO && response_length != 8)) {
++				continue;
++			}
++			memcpy(payload, reply + NR_RESPONSE_SIZE, response_length);
++			*payload_length = response_length;
++			return 0;
++		}
++	}
++	return ETIMEDOUT;
++}
++
++static int
++nr_read(uint64_t offset, void *destination, uint32_t length)
++{
++	uint8_t payload[NR_MAX_DATA];
++	size_t received = 0;
++	int error = nr_exchange(NR_OP_READ, offset, (uint16_t)length,
++	    payload, &received);
++	if (error) {
++		return error;
++	}
++	if (received != length) {
++		return EIO;
++	}
++	memcpy(destination, payload, length);
++	return 0;
++}
++
++static int
++nr_open(__unused dev_t dev, int flags, __unused int devtype, __unused struct proc *p)
++{
++	if (!nr.ready) {
++		return ENXIO;
++	}
++	return (flags & FWRITE) ? EROFS : 0;
++}
++
++static int
++nr_close(__unused dev_t dev, __unused int flags, __unused int devtype, __unused struct proc *p)
++{
++	return 0;
++}
++
++static void
++nr_strategy(buf_t bp)
++{
++	int error = 0;
++	caddr_t vaddr = NULL;
++	uint64_t block = (uint64_t)buf_blkno(bp);
++	uint64_t offset = block * NR_DISK_BLOCK;
++	uint32_t count = buf_count(bp);
++
++	buf_setresid(bp, count);
++	if (!(buf_flags(bp) & B_READ)) {
++		error = EROFS;
++		goto done;
++	}
++	if (buf_blkno(bp) < 0 || offset > nr.image_size ||
++	    count > nr.image_size - offset) {
++		error = EINVAL;
++		goto done;
++	}
++	if (count == 0) {
++		goto done;
++	}
++	if (buf_map(bp, &vaddr)) {
++		error = EIO;
++		goto done;
++	}
++
++	lck_mtx_lock(&netroot_lock);
++	for (uint32_t done_bytes = 0; done_bytes < count;) {
++		uint32_t chunk = MIN(count - done_bytes, NR_MAX_DATA);
++		error = nr_read(offset + done_bytes, vaddr + done_bytes, chunk);
++		if (error) {
++			break;
++		}
++		done_bytes += chunk;
++		buf_setresid(bp, count - done_bytes);
++	}
++	lck_mtx_unlock(&netroot_lock);
++	buf_unmap(bp);
++
++done:
++	if (error) {
++		buf_seterror(bp, error);
++	}
++	buf_biodone(bp);
++}
++
++static int
++nr_ioctl(__unused dev_t dev, u_long cmd, caddr_t data, __unused int flag,
++    __unused struct proc *p)
++{
++	uint32_t *f = (uint32_t *)data;
++	uint64_t *o = (uint64_t *)data;
++	switch (cmd) {
++	case DKIOCGETBLOCKSIZE:
++		*f = NR_DISK_BLOCK;
++		return 0;
++	case DKIOCGETPHYSICALBLOCKSIZE:
++		*f = NR_DISK_BLOCK;
++		return 0;
++	case DKIOCGETBLOCKCOUNT:
++		*o = nr.image_size / NR_DISK_BLOCK;
++		return 0;
++	case DKIOCISWRITABLE:
++		*f = 0;
++		return 0;
++	case DKIOCGETMAXBLOCKCOUNTREAD:
++		*o = NR_MAX_DATA / NR_DISK_BLOCK;
++		return 0;
++	case DKIOCGETMAXBLOCKCOUNTWRITE:
++		*o = 0;
++		return 0;
++	case DKIOCGETMAXSEGMENTCOUNTREAD:
++	case DKIOCGETMAXSEGMENTCOUNTWRITE:
++		*o = 1;
++		return 0;
++	default:
++		return ENOTTY;
++	}
++}
++
++static int
++nr_psize(__unused dev_t dev)
++{
++	return nr.ready ? (int)MIN(nr.image_size / NR_DISK_BLOCK, INT_MAX) : -1;
++}
++
++static const struct bdevsw nr_bdevsw = {
++	.d_open = nr_open,
++	.d_close = nr_close,
++	.d_strategy = nr_strategy,
++	.d_ioctl = nr_ioctl,
++	.d_dump = eno_dump,
++	.d_psize = nr_psize,
++	.d_type = D_DISK,
++};
++
++static int
++nr_init(void)
++{
++	uint8_t info[8];
++	size_t info_length = 0;
++	struct sockaddr_in local;
++	errno_t error;
++
++	/* Initializes DWC3 gadget, ue0, its RX/TX event thread and IPv4 address. */
++	sweet_usb_probe();
++
++	error = sock_socket(PF_INET, SOCK_DGRAM, IPPROTO_UDP, NULL, NULL, &nr.so);
++	if (error) {
++		return error;
++	}
++	bzero(&local, sizeof(local));
++	local.sin_len = sizeof(local);
++	local.sin_family = AF_INET;
++	local.sin_addr.s_addr = htonl(0xc0a80702); /* 192.168.7.2 */
++	local.sin_port = 0;
++	error = sock_bind(nr.so, (struct sockaddr *)&local);
++	if (error) {
++		sock_close(nr.so);
++		nr.so = NULL;
++		return error;
++	}
++
++	/* INFO is bounded/retried exactly like READ and discovers image capacity. */
++	lck_mtx_lock(&netroot_lock);
++	error = nr_exchange(NR_OP_INFO, 0, 0, info, &info_length);
++	lck_mtx_unlock(&netroot_lock);
++	if (error || info_length != sizeof(info)) {
++		sock_close(nr.so);
++		nr.so = NULL;
++		return error ? error : EIO;
++	}
++	nr.image_size = nr_get64(info);
++	if (nr.image_size < NR_DISK_BLOCK ||
++	    (nr.image_size % NR_DISK_BLOCK) != 0) {
++		sock_close(nr.so);
++		nr.so = NULL;
++		return EINVAL;
++	}
++
++	nr.bmajor = bdevsw_add(-1, &nr_bdevsw);
++	if (nr.bmajor < 0) {
++		sock_close(nr.so);
++		nr.so = NULL;
++		return ENXIO;
++	}
++	nr.bdev = makedev(nr.bmajor, 0);
++	devfs_make_node(nr.bdev, DEVFS_BLOCK, UID_ROOT, GID_OPERATOR, 0640, "netroot0");
++	nr.ready = true;
++	printf("SWEET NETROOT: read-only image %llu bytes via USB UDP\n", nr.image_size);
++	return 0;
++}
++
++int
++sweet_netroot_rootdev(dev_t *dev)
++{
++	if (!nr.ready) {
++		int error = nr_init();
++		if (error) {
++			return error;
++		}
++	}
++	*dev = nr.bdev;
++	return 0;
++}
++#endif /* ARM64_BOARD_CONFIG_SWEET */

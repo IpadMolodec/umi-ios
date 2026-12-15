@@ -37,6 +37,9 @@ OPERATIONS = {
     ],
     "termux_agent_probe": None,
     "termux_git_log": None,
+    "termux_git_status": None,
+    "termux_disk": None,
+    "termux_memory": None,
 }
 
 
@@ -77,7 +80,7 @@ def validate_task(raw, expected_id):
 
 def run_operation(op):
     command = OPERATIONS[op]
-    if op in ("termux_agent_probe", "termux_git_log"):
+    if op in ("termux_agent_probe", "termux_git_log", "termux_git_status", "termux_disk", "termux_memory"):
         if op == "termux_agent_probe":
             headers = {"Content-Type": "application/json"}
         else:
@@ -88,9 +91,15 @@ def run_operation(op):
             if not token:
                 return {"returncode": 1, "stdout": "", "stderr": "Termux token file is empty"}
             headers = {"Content-Type": "application/json", "Authorization": "Bearer " + token}
+        termux_task = {
+            "termux_git_log": "git_log",
+            "termux_git_status": "git_status",
+            "termux_disk": "disk",
+            "termux_memory": "memory",
+        }.get(op, "git_log")
         request = urllib.request.Request(
             "http://127.0.0.1:18000/run",
-            data=b'{"task":"git_log"}',
+            data=json.dumps({"task": termux_task}).encode("utf-8"),
             headers=headers,
             method="POST",
         )

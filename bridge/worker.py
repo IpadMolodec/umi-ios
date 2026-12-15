@@ -46,6 +46,7 @@ OPERATIONS = {
     "apfs_diskimagefile_read_source": ["grep", "-n", "-A70", "-B12", "DiskImageFile::Read", "/root/apfs-fuse/ApfsLib/DiskImageFile.cpp"],
     "apfs_diskimagefile_read_calls": ["grep", "-R", "-n", "-A8", "-B8", "m_image.Read", "/root/apfs-fuse/ApfsLib"],
     "apfs_diskimagefile_all_read_calls": ["grep", "-R", "-n", "-A12", "-B8", "m_img.Read", "/root/apfs-fuse/ApfsLib"],
+    "apfs_diskimagefile_read_callers": ["grep", "-R", "-n", "-E", "m_(img|image)\\.Read|DiskImageFile.*Read", "/root/apfs-fuse/ApfsLib"],
     "apfs_sparse_image_source": ["grep", "-n", "-A130", "-B12", "DeviceSparseImage::", "/root/apfs-fuse/ApfsLib/DeviceSparseImage.cpp"],
     "apfs_diskimagefile_header": ["grep", "-n", "-A90", "-B15", "class DiskImageFile", "/root/apfs-fuse/ApfsLib/DiskImageFile.h"],
     "apfs_device_dmg_open_source": ["grep", "-n", "-A145", "-B10", "bool DeviceDMG::Open", "/root/apfs-fuse/ApfsLib/DeviceDMG.cpp"],

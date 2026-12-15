@@ -44,6 +44,7 @@ OPERATIONS = {
     "apfs_device_linux_read_source": ["grep", "-n", "-A85", "-B10", "bool DeviceLinux::Read", "/root/apfs-fuse/ApfsLib/DeviceLinux.cpp"],
     "apfs_device_dmg_read_source": ["grep", "-n", "-A130", "-B10", "bool DeviceDMG::Read", "/root/apfs-fuse/ApfsLib/DeviceDMG.cpp"],
     "apfs_diskimagefile_read_source": ["grep", "-n", "-A70", "-B12", "DiskImageFile::Read", "/root/apfs-fuse/ApfsLib/DiskImageFile.cpp"],
+    "apfs_diskimagefile_read_calls": ["grep", "-R", "-n", "-A8", "-B8", "m_image.Read", "/root/apfs-fuse/ApfsLib"],
     "ios_recent_logs": [
         "find", "/root/umi-ios", "-maxdepth", "3", "-type", "f", "-name", "*.log",
     ],

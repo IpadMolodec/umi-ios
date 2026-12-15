@@ -1,0 +1,9 @@
+{
+  "id": "0015",
+  "status": "error",
+  "result": {
+    "returncode": 1,
+    "stdout": "",
+    "stderr": "operation is not allowlisted"
+  }
+}

@@ -1,3 +1,13 @@
+## >>> UPDATE 2026-12-15 (SystemOS export validated; OS export queued for next session) <<<
+
+- SystemOS APFS export task 0082 succeeded using the local image `/root/ios16-images/SystemOS.dmg` (2,743,074,816 bytes), root inode 2, output `/root/ios16-export-test/SystemOS-iofix-0082`; exporter reported 635 directories, 1,459 files, 0 skipped.
+- Structural audit task 0083: 634 directories, 1,457 regular files, 2 symlinks, 0 special files, 3,360,034,133 regular-file bytes, 0 zero-length files, 0 broken symlinks. Directory count differs by one because the audit's traversal excludes the root itself.
+- Targeted inspection task 0084 confirms both `usr/lib/libstdc++.6.dylib` and `usr/lib/libstdc++.dylib` are real symlinks with valid relative targets; the chain resolves to regular file `libstdc++.6.0.9.dylib`. This resolves the specific previously observed SystemOS symlink-export failure.
+- Added fixed OS export script `bridge/scripts/export_os_checked.py` targeting only `/root/ios16-images/OS.dmg` and fresh destination `/root/ios16-export-test/OS-iofix-0085`; it refuses overwrite and has a 240-second subprocess timeout.
+- Added worker allowlist operation `apfs_export_os_checked` with a 300-second operation timeout. Commit `4d9f9056928916eef1cd9645275da560aa5105a4`; script commit `22bf45368494ad3381d2be839fb22bf237516b01`.
+- The Worker must be restarted before task 0085 can run. After restart, queue OS export, then audit it. Only after all three source trees are available should we proceed to root-image construction/preflight. Do not claim the rootfs image is built or bootable yet.
+- No firmware images or exported filesystem data were committed. Existing exports were not overwritten.
+
 ## >>> UPDATE 2026-12-15 (APFS exporter source inspection bridge) <<<
 
 - Added fixed worker operation `termux_apfs_export_source` in commit `d422034`. It dispatches only to the named Termux Agent task `apfs_export_source`; it does not accept paths or shell commands from GitHub task JSON.

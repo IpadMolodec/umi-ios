@@ -57,12 +57,26 @@ The XNU `bsd/sys/kpi_socket.h` for the same source version declares kernel `sock
 
 Remaining caveat: `net_init_run()` runs before the USB interface is attached. The ECM driver later attaches `ue0`, configures `192.168.7.2/24`, and posts link-up when the host selects the ECM data alternate setting. We still need to verify that this late interface attach plus static host address is sufficient for ARP and kernel socket traffic before root mount on actual hardware. Source ordering makes it plausible, not proven.
 
-Next research steps:
+### Experimental host protocol and XNU client
 
-1. Prototype a host-side read-only UDP block server against a disposable test image. It must enforce strict image bounds and reject every write operation.
-2. Define a bounded request/reply format with request IDs, offsets, short payloads, checksums, retries, and timeouts. UDP reliability must be implemented explicitly; do not assume one datagram always arrives.
-3. Add a kernel-side client only after the host protocol tests pass. It must use bounded buffers, serialize requests, validate response IDs/offsets/checksums, and fail closed on timeout or malformed data.
-4. Test USB link, ARP, and a small read-only block image before attempting HFS+ root mount.
+The host prototype and an initial XNU root-device patch have now been added:
+
+- `tools/umi_udp_block_server.py`: explicitly selected image, opened with `rb`; source-IP allowlist; READ bounds; WRITE always rejected.
+- `tests/test_umi_udp_block_server.py`: in-memory protocol cases plus a loopback UDP test using a temporary image file.
+- `docs/UMI_UDP_BLOCK_PROTOCOL.md`: v1 wire format, including INFO (8-byte image-size query), READ, checksums and retry rules.
+- `xnu/patches/0082-sweet-netroot.patch`: experimental `netroot0` BSD block device. It requests image size, exposes 512-byte sectors, serializes reads, splits them into 1024-byte datagrams, validates peer/header/request ID/offset/length/CRC, retries with bounded non-blocking receive, and rejects writes.
+
+The client calls `sweet_usb_probe()` and therefore requires the USB gadget mode selected by boot argument `sweetusb=2`. Host endpoint is `192.168.7.1:7777`; phone endpoint is `192.168.7.2`.
+
+This is source work only. The patch has not yet been applied to a full XNU source checkout, compiled, or boot-tested. In particular, we have not proven that the CDC-ECM interface reaches link-up and completes ARP/UDP early enough for the root-device request. The host test suite has been committed but has not been run in this environment.
+
+Next validation steps:
+
+1. Check that patch 0082 applies cleanly after patches 0028, 0072, 0075, 0076 and 0081.
+2. Compile the XNU target and resolve all compiler/API mismatches without using GitHub Actions until build minutes are available.
+3. Run the host protocol tests locally.
+4. On hardware, verify ECM link, ARP and INFO/READ against a tiny disposable image before trying the 16 GiB root image.
+5. Only then attempt HFS+ root mounting.
 
 Do not claim network-root support until an end-to-end mount test succeeds.
 

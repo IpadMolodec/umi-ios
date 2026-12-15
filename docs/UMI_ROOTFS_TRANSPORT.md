@@ -72,11 +72,11 @@ This is source work only. The patch has not yet been applied to a full XNU sourc
 
 Next validation steps:
 
-1. Check that patch 0084 applies cleanly after the existing USB patches and UMI board patches 0082-umi-board and 0083-umi-touch.
+1. Check that patches 0084 and 0085 apply cleanly after USB patches 0072-0081 and UMI patches 0082-0083. Patch 0085 must remain opt-in; its bypass is enabled only with `rd=netroot0 umi-dev-rootauth=1`.
 2. Compile the XNU target and resolve all compiler/API mismatches without using GitHub Actions until build minutes are available.
-3. Run the host protocol tests locally.
+3. Run the host protocol tests locally and shell syntax checks.
 4. On hardware, verify ECM link, ARP and INFO/READ against a tiny disposable image before trying the 16 GiB root image.
-5. Only then attempt HFS+ root mounting.
+5. Confirm the HFSX journal is clean, then attempt the read-only HFS+ root mount. Root-auth bypass must be explicitly enabled for this development-only HFS root.
 
 Do not claim network-root support until an end-to-end mount test succeeds.
 

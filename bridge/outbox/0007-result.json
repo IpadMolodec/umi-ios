@@ -1,0 +1,9 @@
+{
+  "id": "0007",
+  "status": "ok",
+  "result": {
+    "returncode": 0,
+    "stdout": "Termux agent reachable; authentication required (HTTP 403).",
+    "stderr": ""
+  }
+}

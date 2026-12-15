@@ -38,7 +38,7 @@ diff --git a/bsd/dev/sweet_netroot.c b/bsd/dev/sweet_netroot.c
 new file mode 100644
 --- /dev/null
 +++ b/bsd/dev/sweet_netroot.c
-@@ -0,0 +1,409 @@
+@@ -0,0 +1,413 @@
 +/*
 + * SWEET read-only network root block device.
 + *
@@ -189,7 +189,11 @@ new file mode 100644
 +		smsg.msg_iovlen = 1;
 +		errno_t error = sock_send(nr.so, &smsg, MSG_DONTWAIT, &sent);
 +		if (error || sent != sizeof(request)) {
-+			return error ? error : EIO;
++			if (attempt + 1 == NR_RETRIES) {
++				return error ? error : EIO;
++			}
++			delay(500000);
++			continue;
 +		}
 +
 +		uint64_t interval, deadline;
@@ -216,6 +220,7 @@ new file mode 100644
 +				return error;
 +			}
 +			if ((rmsg.msg_flags & MSG_TRUNC) ||
++			    rmsg.msg_namelen < sizeof(from) ||
 +			    from.sin_family != AF_INET ||
 +			    from.sin_addr.s_addr != server.sin_addr.s_addr ||
 +			    from.sin_port != server.sin_port) {

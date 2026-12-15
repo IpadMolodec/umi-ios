@@ -84,7 +84,7 @@ Do not claim network-root support until an end-to-end mount test succeeds.
 
 Validate the experimental network-root patch before any device boot attempt:
 
-1. Apply-check patch 0082 against the exact XNU source after patches 0028, 0072, 0075, 0076 and 0081.
+1. Apply-check patch 0084 against the exact XNU source after the complete existing patch stack, including USB patches 0072-0081 and UMI board/touch patches 0082-umi-board and 0083-umi-touch.
 2. Review and compile the new BSD block driver against XNU 8796.141.3.
 3. Run the committed host unittest suite and shell syntax-check the host helper.
 4. Only after a successful build, test USB ECM link and INFO/READ using a tiny disposable image.

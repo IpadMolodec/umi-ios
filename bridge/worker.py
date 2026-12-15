@@ -40,6 +40,7 @@ OPERATIONS = {
     "apfs_readblocks_source": ["grep", "-R", "-n", "-A35", "-B8", "ReadBlocks", "/root/apfs-fuse/ApfsLib"],
     "apfs_container_readblocks_source": ["grep", "-R", "-n", "-A45", "-B10", "ApfsContainer::ReadBlocks", "/root/apfs-fuse/ApfsLib"],
     "apfs_disk_read_source": ["grep", "-R", "-n", "-A45", "-B10", "Disk::Read", "/root/apfs-fuse/ApfsLib"],
+    "apfs_disk_read_candidates": ["grep", "-R", "-n", "-E", "Read\\(|class .*Disk|struct .*Disk", "/root/apfs-fuse"],
     "ios_recent_logs": [
         "find", "/root/umi-ios", "-maxdepth", "3", "-type", "f", "-name", "*.log",
     ],

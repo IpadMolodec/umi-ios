@@ -1,0 +1,9 @@
+{
+  "id": "0062",
+  "status": "ok",
+  "result": {
+    "returncode": 0,
+    "stdout": "## master...origin/master\n M ApfsLib/DiskImageFile.cpp\n M ApfsLib/DiskImageFile.h\n M CMakeLists.txt\n?? ApfsExport.cpp\n?? ApfsExtract.cpp\n?? ApfsLib/DiskImageFile.cpp.bridge-backup\n",
+    "stderr": ""
+  }
+}

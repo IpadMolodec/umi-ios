@@ -41,6 +41,8 @@ OPERATIONS = {
     "apfs_container_readblocks_source": ["grep", "-R", "-n", "-A45", "-B10", "ApfsContainer::ReadBlocks", "/root/apfs-fuse/ApfsLib"],
     "apfs_disk_read_source": ["grep", "-R", "-n", "-A45", "-B10", "Disk::Read", "/root/apfs-fuse/ApfsLib"],
     "apfs_disk_read_candidates": ["grep", "-R", "-n", "-E", "Read\\(|class .*Disk|struct .*Disk", "/root/apfs-fuse"],
+    "apfs_device_linux_read_source": ["grep", "-n", "-A85", "-B10", "bool DeviceLinux::Read", "/root/apfs-fuse/ApfsLib/DeviceLinux.cpp"],
+    "apfs_device_dmg_read_source": ["grep", "-n", "-A130", "-B10", "bool DeviceDMG::Read", "/root/apfs-fuse/ApfsLib/DeviceDMG.cpp"],
     "ios_recent_logs": [
         "find", "/root/umi-ios", "-maxdepth", "3", "-type", "f", "-name", "*.log",
     ],
@@ -177,12 +179,12 @@ def process_pending():
     names = git("ls-tree", "-r", "--name-only", f"origin/{BRANCH}", "--", "bridge/inbox")
     task_paths = sorted(
         line.strip() for line in names.splitlines()
-        if re.fullmatch(r"bridge/inbox/[A-Za-z0-9]{1,32}-[A-Za-z0-9_-]+\.json", line.strip())
+        if re.fullmatch(r"bridge/inbox/[A-Za-z0-9]{1,32}-[A-Za-z0-9_-]+\\.json", line.strip())
     )
 
     for path in task_paths:
         filename_match = re.fullmatch(
-            r"bridge/inbox/([A-Za-z0-9]{1,32})-[A-Za-z0-9_-]+\.json", path
+            r"bridge/inbox/([A-Za-z0-9]{1,32})-[A-Za-z0-9_-]+\\.json", path
         )
         if filename_match is None:
             continue

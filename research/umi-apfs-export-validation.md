@@ -66,3 +66,29 @@ stat -c '%A %a %U:%G %n' "$R" "$R/usr" "$R/usr/libexec"/* | head -30
 The APFS exporter source is a separate local checkout at
 `~/apfs-fuse`; it is not vendored in this repository. No DMGs, rootfs images,
 device dumps, or other Apple firmware files belong in git.
+
+
+## Read-only export auditor
+
+Added `tools/audit-apfs-export.py` to make the next local inspection repeatable.
+It reports directory/file/symlink/special-file counts, broken links, zero-length
+files, observed modes and UID/GID distributions, and files whose observed link
+count is greater than one.
+
+Run it against the already-exported small image:
+
+```sh
+python3 tools/audit-apfs-export.py ~/ios16-export-test/AppOS
+```
+
+Use `--strict` to return a nonzero status if broken symlinks or special files
+are found:
+
+```sh
+python3 tools/audit-apfs-export.py ~/ios16-export-test/AppOS --strict
+```
+
+The report is structural only. In particular, link counts and ownership as
+seen inside proot may not prove that APFS hard-link relationships or original
+numeric owners were preserved. Do not interpret a clean report as proof of
+byte-for-byte fidelity.

@@ -157,7 +157,7 @@ def run_operation(op):
         return {"returncode": 0, "stdout": "pong", "stderr": ""}
     p = subprocess.run(
         command, cwd=REPO, capture_output=True, text=True,
-        timeout=300 if op == "apfs_export_os_checked" else 120 if op in ("audit_appos", "audit_appos_fresh", "audit_systemos_fresh", "audit_os_existing", "apfs_build", "apfs_export_systemos_checked", "check_systemos_libstdcxx") else 30, check=False,
+        timeout=300 if op == "apfs_export_os_checked" else 120 if op in ("audit_appos", "audit_appos_fresh", "audit_systemos_fresh", "audit_os_existing", "audit_os_recursive", "apfs_build", "apfs_export_systemos_checked", "check_systemos_libstdcxx") else 30, check=False,
     )
     return {
         "returncode": p.returncode,

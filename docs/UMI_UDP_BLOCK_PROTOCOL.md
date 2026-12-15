@@ -64,7 +64,7 @@ closed after a bounded number of attempts. The current patch allows 15 attempts
 with a 2-second response window each (up to about 30 seconds when packets are
 sent but no valid response arrives). This is intended to tolerate slow USB-ECM
 enumeration and host startup; it is not evidence that link readiness or packet
- delivery works on hardware. Repeated READ requests are
+delivery works on hardware. Repeated READ requests are
 idempotent. The current client has no authentication, concurrency, or cache.
 It must only be used over the direct USB-ECM link.
 

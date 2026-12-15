@@ -581,3 +581,11 @@ What it took today (in order): 0058 HID services (Apple IOHIDFamily-1915 user cl
      cpu_init, before arm_vm_init.
   5. panic hook at top of panic_trap_to_debugger: va_copy + _doprnt(fmt, &copy, sweet_early_putc, 16).
   Verify with tools/xnu-cc.py (compile+symbols) and patch-order simulation before the single CI run.
+
+
+## >>> UPDATE 2026-12-15 (AppOS export audit clarification) <<<
+
+- The fresh AppOS export at `/root/ios16-export-test/AppOS-iofix-0076` completed with return code 0; its structural audit found 163 directories, 884 regular files, 0 symlinks, 0 special files, and 2 zero-byte Safari CodeSignature files.
+- Source inspection confirms `ApfsExport.cpp` has a `MODE_S_IFLNK` branch that reads `com.apple.fs.symlink` and calls `symlink()`. `ApfsDir::GetAttribute()` reads stream-backed xattrs using `ReadFile()`; the recent patch now propagates read failures.
+- This does **not** establish that symlink export works on the actual SystemOS cryptex. The AppOS sample may contain no symlinks, and the historical failure involved `/usr/lib/libstdc++.6.dylib` and `/usr/lib/libstdc++.dylib` in the full root/cry ptex path. Do not mark the symlink blocker resolved or assemble a bootable root image yet.
+- Next concrete step: inventory the local OS/SystemOS/AppOS input images and run a separate export of the SystemOS cryptex to a fresh destination; inspect the two historical libstdc++ paths with `lstat`/readlink and compare their APFS inode type, xattr flags, xattr length, and extracted target. Keep all image contents local and out of git.

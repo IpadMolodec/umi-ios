@@ -56,6 +56,9 @@ def merge_pref(root, name, values):
 
 def launchd(root):
     path = os.path.join(root, 'System/Library/xpc/launchd.plist')
+    if not os.path.isfile(path):
+        print('launchd.plist: absent in this iOS export; using the exported LaunchDaemons plists unchanged')
+        return
     st = os.stat(path)
     plist = load(path)
     jobs = plist['LaunchDaemons']
@@ -123,7 +126,7 @@ def audio(root):
 
 
 def main():
-    if len(sys.argv) != 2 or not os.path.isdir(os.path.join(sys.argv[1], 'System/Library/xpc')):
+    if len(sys.argv) != 2 or not os.path.isdir(os.path.join(sys.argv[1], 'System/Library')):
         sys.exit(__doc__)
     root = sys.argv[1]
     launchd(root)

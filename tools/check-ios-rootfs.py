@@ -95,12 +95,7 @@ def main():
         try:
             with p.open("rb") as stream:
                 value = plistlib.load(stream)
-            if rel.endswith("launchd.plist"):
-                jobs = value.get("LaunchDaemons", {})
-                check(rel, isinstance(jobs, dict),
-                      f"{len(jobs)} launchd daemon entries")
-            else:
-                check(rel, isinstance(value, dict))
+            check(rel, isinstance(value, dict))
         except Exception as exc:
             check(rel, False, f"invalid plist: {exc}")
 

@@ -1,3 +1,10 @@
+## >>> UPDATE 2026-12-15 (APFS host preflight) <<<
+
+- Added `tools/check-ios-root-tools.sh` (commits `98fe105`, refined in `3ed380d`) as a read-only preflight matching the root-image builder's inputs. It checks required Linux tools, readable OS/SystemOS/AppOS DMGs, root/sudo, `/dev/fuse`, output path and available output space. It does not mount, export, or modify any image.
+- README now runs this check before `mkiosroot.sh` (commits `562cff7`, `1172713`). Invoke it with `bash` because the GitHub contents API created the script without executable mode.
+- Important limitation: a present/readable `/dev/fuse` is only a basic check. It does not prove that Android's kernel allows FUSE mounts from inside Termux/proot. Do not claim APFS mounting works until a real mount test succeeds.
+- No Actions workflow was started; this is a local-environment diagnostic, and the user’s DMGs remain on-device.
+
 ## >>> UPDATE 2026-12-15 (userspace handoff) <<<
 
 - User reports that the UMI XNU kernel now loads on the Xiaomi Mi 10. This is a user-reported hardware observation; no new boot log/photo was added to the repository in this session. Keep kernel work parked unless a concrete kernel regression appears.

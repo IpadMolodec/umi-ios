@@ -61,14 +61,14 @@ Remaining caveat: `net_init_run()` runs before the USB interface is attached. Th
 
 The host prototype and an initial XNU root-device patch have now been added:
 
-- `tools/umi_udp_block_server.py`: explicitly selected image, opened with `rb`; source-IP allowlist; READ bounds; WRITE always rejected.
+- `tools/umi_udp_block_server.py`: explicitly selected image, opened with `rb`; source-IP allowlist; regular-file-only input; READ bounds; WRITE always rejected.
 - `tests/test_umi_udp_block_server.py`: in-memory protocol cases plus a loopback UDP test using a temporary image file.
 - `docs/UMI_UDP_BLOCK_PROTOCOL.md`: v1 wire format, including INFO (8-byte image-size query), READ, checksums and retry rules.
 - `xnu/patches/0084-umi-netroot.patch`: experimental `netroot0` BSD block device. It requests image size, exposes 512-byte sectors, serializes reads, splits them into 1024-byte datagrams, validates peer/header/request ID/offset/length/CRC, retries with bounded non-blocking receive, and rejects writes.
 
 The client calls `sweet_usb_probe()` and therefore requires the USB gadget mode selected by boot argument `sweetusb=2`. Host endpoint is `192.168.7.1:7777`; phone endpoint is `192.168.7.2`.
 
-This is source work only. The patch has not yet been applied to a full XNU source checkout, compiled, or boot-tested. In particular, we have not proven that the CDC-ECM interface reaches link-up and completes ARP/UDP early enough for the root-device request. The committed host unittest suite passes locally: 11 tests, including INFO, READ, bounds, WRITE rejection, malformed packets, duplicate requests, CRC and a real loopback UDP file-server exchange. The host helper also passes `sh -n`.
+This is source work only. The patch has not yet been applied to a full XNU source checkout, compiled, or boot-tested. In particular, we have not proven that the CDC-ECM interface reaches link-up and completes ARP/UDP early enough for the root-device request. The committed host unittest suite passes locally: 12 tests, including INFO, READ, bounds, WRITE rejection, malformed packets, duplicate requests, CRC, non-regular-path rejection and a real loopback UDP file-server exchange. The host helper also passes `sh -n`.
 
 Next validation steps:
 

@@ -44,6 +44,7 @@ OPERATIONS = {
     "termux_apfs_files": None,
     "termux_audit_appos": None,
     "termux_apfs_export_source": None,
+    "termux_ios_recent_logs": None,
 }
 
 
@@ -84,7 +85,7 @@ def validate_task(raw, expected_id):
 
 def run_operation(op):
     command = OPERATIONS[op]
-    if op in ("termux_agent_probe", "termux_git_log", "termux_git_status", "termux_disk", "termux_memory", "termux_apfs_files", "termux_audit_appos", "termux_apfs_export_source"):
+    if op in ("termux_agent_probe", "termux_git_log", "termux_git_status", "termux_disk", "termux_memory", "termux_apfs_files", "termux_audit_appos", "termux_apfs_export_source", "termux_ios_recent_logs"):
         if op == "termux_agent_probe":
             headers = {"Content-Type": "application/json"}
         else:
@@ -103,6 +104,7 @@ def run_operation(op):
             "termux_apfs_files": "apfs_files",
             "termux_audit_appos": "audit_appos",
             "termux_apfs_export_source": "apfs_export_source",
+            "termux_ios_recent_logs": "ios_recent_logs",
         }.get(op, "git_log")
         request = urllib.request.Request(
             "http://127.0.0.1:18000/run",

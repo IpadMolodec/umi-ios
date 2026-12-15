@@ -1,0 +1,9 @@
+{
+  "id": "0056",
+  "status": "ok",
+  "result": {
+    "returncode": 0,
+    "stdout": "/root/apfs-fuse/ApfsLib/ApfsDir.cpp:670:\tif (attr->flags & XATTR_DATA_STREAM)\n/root/apfs-fuse/ApfsLib/ApfsDir.cpp:699:\telse if (attr->flags & XATTR_DATA_EMBEDDED)\n/root/apfs-fuse/ApfsLib/ApfsDir.cpp:734:\tif (xv->flags & XATTR_DATA_STREAM)\n/root/apfs-fuse/ApfsLib/BlockDumper.cpp:160:\t{ XATTR_DATA_STREAM, \"XATTR_DATA_STREAM\" },\n/root/apfs-fuse/ApfsLib/BlockDumper.cpp:161:\t{ XATTR_DATA_EMBEDDED, \"XATTR_DATA_EMBEDDED\" },\n/root/apfs-fuse/ApfsLib/BlockDumper.cpp:755:\t\t\tif ((xv->flags & XATTR_DATA_STREAM) && xv->xdata_len == sizeof(j_xattr_dstream_t))\n/root/apfs-fuse/ApfsLib/BlockDumper.cpp:762:\t\t\telse if (xv->flags & XATTR_DATA_EMBEDDED)\n/root/apfs-fuse/ApfsLib/DiskStruct.h:691:\tXATTR_DATA_STREAM = 0x0001,\n/root/apfs-fuse/ApfsLib/DiskStruct.h:692:\tXATTR_DATA_EMBEDDED = 0x0002,\n/root/apfs-fuse/ApfsLib/DiskStruct.h:714:constexpr const char* SYMLINK_EA_NAME = \"com.apple.fs.symlink\";\n/root/apfs-fuse/ApfsExport.cpp:120:        if (!dir.GetAttribute(target, id, SYMLINK_EA_NAME)) {\n",
+    "stderr": "grep: /root/apfs-fuse/build/CMakeFiles/apfs.dir/ApfsLib/BlockDumper.cpp.o: binary file matches\ngrep: /root/apfs-fuse/build/libapfs.a: binary file matches\ngrep: /root/apfs-fuse/build/apfs-dump-quick: binary file matches\ngrep: /root/apfs-fuse/build/apfs-dump: binary file matches\ngrep: /root/apfs-fuse/build/apfs-fuse: binary file matches\ngrep: /root/apfs-fuse/build/apfsutil: binary file matches\ngrep: /root/apfs-fuse/build/apfs-extract: binary file matches\ngrep: /root/apfs-fuse/build/apfs-export: binary file matches\n"
+  }
+}

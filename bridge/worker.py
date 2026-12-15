@@ -33,6 +33,7 @@ OPERATIONS = {
     "apfs_fix_diskimagefile_syntax": ["python3", "/root/umi-ios/bridge/scripts/fix_diskimagefile_syntax.py"],
     "apfs_build": ["cmake", "--build", "/root/apfs-fuse/build", "-j2"],
     "apfs_export_appos_checked": ["python3", "/root/umi-ios/bridge/scripts/export_appos_checked.py"],
+    "apfs_export_systemos_checked": ["python3", "/root/umi-ios/bridge/scripts/export_systemos_checked.py"],
     "audit_appos_fresh": ["python3", "/root/tools/audit-apfs-export.py", "/root/ios16-export-test/AppOS-iofix-0076"],
     "apfs_patch_read_errors": ["python3", "/root/umi-ios/bridge/scripts/patch_apfsdir_read_errors.py"],
     "audit_appos": [
@@ -150,7 +151,7 @@ def run_operation(op):
         return {"returncode": 0, "stdout": "pong", "stderr": ""}
     p = subprocess.run(
         command, cwd=REPO, capture_output=True, text=True,
-        timeout=120 if op in ("audit_appos", "apfs_build") else 30, check=False,
+        timeout=120 if op in ("audit_appos", "apfs_build", "apfs_export_systemos_checked") else 30, check=False,
     )
     return {
         "returncode": p.returncode,

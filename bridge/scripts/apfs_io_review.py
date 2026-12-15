@@ -33,6 +33,19 @@ for name, anchors in FILES.items():
         print(f"--- {anchor} @ {i+1} ---")
         for n in range(start, end):
             print(f"{n+1}: {lines[n]}")
+for name in ("DeviceDMG.h", "DeviceSparseImage.h"):
+    path = ROOT / "ApfsLib" / name
+    if path.exists():
+        print(f"=== {name} ===")
+        for n, line in enumerate(path.read_text(errors="replace").splitlines(), 1):
+            print(f"{n}: {line}")
+print("=== SOURCE HEADERS ===")
+for name in ("DeviceDMG.cpp", "DeviceSparseImage.cpp"):
+    path = ROOT / "ApfsLib" / name
+    lines = path.read_text(errors="replace").splitlines()
+    print(f"--- {name}: first 90 lines ---")
+    for n, line in enumerate(lines[:90], 1):
+        print(f"{n}: {line}")
 print("=== BUILD DIRECTORIES ===")
 for p in sorted(ROOT.glob("build*")):
     if p.is_dir():

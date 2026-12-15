@@ -1,9 +1,9 @@
 {
   "id": "0041",
-  "status": "error",
+  "status": "ok",
   "result": {
-    "returncode": 1,
-    "stdout": "",
-    "stderr": "operation is not allowlisted"
+    "returncode": 0,
+    "stdout": "1-#pragma once\n2-\n3-#include <cstdint>\n4-#include <fstream>\n5-\n6-#include <Crypto/Aes.h>\n7-#include \"Device.h\"\n8-\n9:class DiskImageFile\n10-{\n11-public:\n12-\tDiskImageFile();\n13-\t~DiskImageFile();\n14-\n15-\tbool Open(const char *name);\n16-\tvoid Close();\n17-\tvoid Reset();\n18-\n19-\tvoid Read(uint64_t off, void *data, size_t size);\n20-\n21-\tuint64_t GetContentSize() const { return m_crypt_size; }\n22-\n23-\tbool CheckSetupEncryption();\n24-\n25-private:\n26-\tbool SetupEncryptionV1();\n27-\tbool SetupEncryptionV2();\n28-\tsize_t PkcsUnpad(const uint8_t *data, size_t size);\n29-\n30-\tstd::ifstream m_image;\n31-\n32-\tbool m_is_encrypted;\n33-\tuint64_t m_crypt_offset;\n34-\tuint64_t m_crypt_size;\n35-\tuint32_t m_crypt_blocksize;\n36-\tuint8_t m_hmac_key[0x14];\n37-\n38-\tAES m_aes;\n39-};\n",
+    "stderr": ""
   }
 }

@@ -8,6 +8,7 @@ import json
 import re
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -151,32 +152,19 @@ def publish(task_id, result):
     git("push", "origin", f"HEAD:{BRANCH}", timeout=60)
 
 
-def main():
-    parser = argparse.ArgumentParser(description="Run one safe GitHub bridge task.")
-    parser.add_argument("--once", action="store_true", help="process at most one task (default)")
-    parser.parse_args()
-
-    if not (REPO / ".git").exists():
-        raise WorkerError(f"repository not found: {REPO}")
-    current = git("branch", "--show-current").strip()
-    if current != LOCAL_BRANCH:
-        raise WorkerError(
-            f"expected local branch {LOCAL_BRANCH!r}, currently on {current!r}; "
-            "switch branches manually before running"
-        )
-
+def process_pending():
     git("fetch", "origin", BRANCH)
     git("merge", "--ff-only", f"origin/{BRANCH}")
 
     names = git("ls-tree", "-r", "--name-only", f"origin/{BRANCH}", "--", "bridge/inbox")
     task_paths = sorted(
         line.strip() for line in names.splitlines()
-        if re.fullmatch(r"bridge/inbox/[A-Za-z0-9]{1,32}-[A-Za-z0-9_-]+\.json", line.strip())
+        if re.fullmatch(r"bridge/inbox/[A-Za-z0-9]{1,32}-[A-Za-z0-9_-]+\\.json", line.strip())
     )
 
     for path in task_paths:
         filename_match = re.fullmatch(
-            r"bridge/inbox/([A-Za-z0-9]{1,32})-[A-Za-z0-9_-]+\.json", path
+            r"bridge/inbox/([A-Za-z0-9]{1,32})-[A-Za-z0-9_-]+\\.json", path
         )
         if filename_match is None:
             continue
@@ -196,11 +184,39 @@ def main():
             op = "invalid task"
             result = {"returncode": 1, "stdout": "", "stderr": str(exc)[:MAX_STDERR]}
         publish(task_id, result)
-        print(f"Processed {task_id}: {op}")
-        return 0
+        print(f"Processed {task_id}: {op}", flush=True)
+        return True
 
-    print("No pending tasks.")
-    return 0
+    return False
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Run the safe GitHub bridge worker.")
+    parser.add_argument("--once", action="store_true", help="process at most one task (default)")
+    parser.add_argument("--watch", action="store_true", help="poll GitHub continuously for tasks")
+    parser.add_argument("--interval", type=int, default=15, help="poll interval in seconds (default: 15)")
+    args = parser.parse_args()
+
+    if args.interval < 5 or args.interval > 300:
+        raise WorkerError("poll interval must be between 5 and 300 seconds")
+    if not (REPO / ".git").exists():
+        raise WorkerError(f"repository not found: {REPO}")
+    current = git("branch", "--show-current").strip()
+    if current != LOCAL_BRANCH:
+        raise WorkerError(
+            f"expected local branch {LOCAL_BRANCH!r}, currently on {current!r}; "
+            "switch branches manually before running"
+        )
+
+    while True:
+        processed = process_pending()
+        if not args.watch:
+            if not processed:
+                print("No pending tasks.")
+            return 0
+        if not processed:
+            print(f"No pending tasks; next poll in {args.interval}s.", flush=True)
+            time.sleep(args.interval)
 
 
 if __name__ == "__main__":

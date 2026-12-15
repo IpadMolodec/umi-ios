@@ -1,7 +1,8 @@
 # UMI USB UDP read-only block protocol v1
 
-Status: host-side prototype specification. No kernel client or hardware test is
-implemented by this document.
+Status: protocol v1 has a host-side server and an experimental XNU client patch.
+The XNU patch has not been applied to a full XNU checkout, compiled, or tested
+on UMI hardware.
 
 ## Endpoint and trust boundary
 
@@ -52,19 +53,15 @@ request bytes, unknown opcodes, invalid INFO requests, zero-length READs,
 READs over 1024 bytes, and ranges outside the image. WRITE never changes the
 image and receives status 3.
 
-## Reliability requirements for a future kernel client
+## Reliability behavior in the experimental XNU client patch
 
-UDP does not guarantee delivery, ordering, or uniqueness. A client must:
-1. Allow only one outstanding request initially.
-2. Retransmit the exact same request ID, offset, and length after timeout.
-3. Accept a response only if magic, version, status, request ID, offset, length,
-   and CRC all match expectations.
-4. Retry a bounded number of times, then fail root-device initialization closed.
-5. Never treat a partial, stale, oversized, or malformed response as block data.
-
-Repeated READ requests are idempotent. The host re-reads the same immutable
-image range and returns the same bytes. The current prototype does not implement
-authentication, concurrent request scheduling, or a kernel-side cache.
+UDP does not guarantee delivery, ordering, or uniqueness. The experimental
+client uses one outstanding request at a time, reuses the same request ID for
+retries, polls non-blocking receive with a bounded timeout, validates the peer
+address/port, header fields, payload length and CRC, and fails root selection
+closed after a bounded number of attempts. Repeated READ requests are
+idempotent. The current client has no authentication, concurrency, or cache.
+It must only be used over the direct USB-ECM link.
 
 ## Host prototype
 

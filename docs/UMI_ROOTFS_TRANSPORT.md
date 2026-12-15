@@ -64,7 +64,7 @@ The host prototype and an initial XNU root-device patch have now been added:
 - `tools/umi_udp_block_server.py`: explicitly selected image, opened with `rb`; source-IP allowlist; READ bounds; WRITE always rejected.
 - `tests/test_umi_udp_block_server.py`: in-memory protocol cases plus a loopback UDP test using a temporary image file.
 - `docs/UMI_UDP_BLOCK_PROTOCOL.md`: v1 wire format, including INFO (8-byte image-size query), READ, checksums and retry rules.
-- `xnu/patches/0082-sweet-netroot.patch`: experimental `netroot0` BSD block device. It requests image size, exposes 512-byte sectors, serializes reads, splits them into 1024-byte datagrams, validates peer/header/request ID/offset/length/CRC, retries with bounded non-blocking receive, and rejects writes.
+- `xnu/patches/0084-umi-netroot.patch`: experimental `netroot0` BSD block device. It requests image size, exposes 512-byte sectors, serializes reads, splits them into 1024-byte datagrams, validates peer/header/request ID/offset/length/CRC, retries with bounded non-blocking receive, and rejects writes.
 
 The client calls `sweet_usb_probe()` and therefore requires the USB gadget mode selected by boot argument `sweetusb=2`. Host endpoint is `192.168.7.1:7777`; phone endpoint is `192.168.7.2`.
 
@@ -72,7 +72,7 @@ This is source work only. The patch has not yet been applied to a full XNU sourc
 
 Next validation steps:
 
-1. Check that patch 0082 applies cleanly after patches 0028, 0072, 0075, 0076 and 0081.
+1. Check that patch 0084 applies cleanly after the existing USB patches and UMI board patches 0082-umi-board and 0083-umi-touch.
 2. Compile the XNU target and resolve all compiler/API mismatches without using GitHub Actions until build minutes are available.
 3. Run the host protocol tests locally.
 4. On hardware, verify ECM link, ARP and INFO/READ against a tiny disposable image before trying the 16 GiB root image.

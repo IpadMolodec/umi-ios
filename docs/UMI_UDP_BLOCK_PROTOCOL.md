@@ -60,7 +60,11 @@ UDP does not guarantee delivery, ordering, or uniqueness. The experimental
 client uses one outstanding request at a time, reuses the same request ID for
 retries, polls non-blocking receive with a bounded timeout, validates the peer
 address/port, header fields, payload length and CRC, and fails root selection
-closed after a bounded number of attempts. Repeated READ requests are
+closed after a bounded number of attempts. The current patch allows 15 attempts
+with a 2-second response window each (up to about 30 seconds when packets are
+sent but no valid response arrives). This is intended to tolerate slow USB-ECM
+enumeration and host startup; it is not evidence that link readiness or packet
+ delivery works on hardware. Repeated READ requests are
 idempotent. The current client has no authentication, concurrency, or cache.
 It must only be used over the direct USB-ECM link.
 

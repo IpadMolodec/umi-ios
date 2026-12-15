@@ -1,0 +1,9 @@
+{
+  "id": "0046",
+  "status": "error",
+  "result": {
+    "returncode": 1,
+    "stdout": "",
+    "stderr": "Termux agent returned HTTP 403"
+  }
+}

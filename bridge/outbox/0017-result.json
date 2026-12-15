@@ -1,0 +1,9 @@
+{
+  "id": "0017",
+  "status": "ok",
+  "result": {
+    "returncode": 0,
+    "stdout": "{\"returncode\": 0, \"stdout\": \"\\n    uint64_t offset = 0;\\n    uint64_t size = disk->GetSize();\\n\\n    GptPartitionMap gpt;\\n    if (gpt.LoadAndVerify(*disk)) {\\n        int n = gpt.FindFirstAPFSPartition();\\n        if (n >= 0)\\n            gpt.GetPartitionOffsetAndSize(n, offset, size);\\n    }\\n\\n    ApfsContainer container(disk.get(), offset, size);\\n    if (!container.Init()) {\\n        std::cerr << \\\"APFS container init failed\\\\n\\\";\\n        return 3;\\n    }\\n\\n    std::unique_ptr<ApfsVolume> volume(container.GetVolume(0));\\n    if (!volume) {\\n        std::cerr << \\\"Cannot open APFS volume 0\\\\n\\\";\\n        return 4;\\n    }\\n\\n    ApfsDir dir(*volume);\\n    uint64_t root = strtoull(argv[2], nullptr, 0);\\n\\n    ApfsDir::Inode root_inode;\\n    if (!dir.GetInode(root_inode, root) ||\\n        (root_inode.mode & MODE_S_IFMT) != MODE_S_IFDIR) {\\n        std::cerr << \\\"Specified inode is not a directory\\\\n\\\";\\n        return 5;\\n    }\\n\\n    if (mkdir(argv[3], 0700) != 0) {\\n        std::cerr << \\\"Cannot create output directory: \\\"\\n                  << strerror(errno) << \\\"\\\\n\\\";\\n        return 6;\\n    }\\n\\n    std::cout << \\\"Exporting inode 0x\\\" << std::hex << root\\n              << std::dec << \\\" to \\\" << argv[3] << \\\"\\\\n\\\";\\n\\n    bool result = export_node(dir, root, argv[3], 0);\\n\\n    std::cout << \\\"\\\\nExport finished\\\\n\\\"\\n              << \\\"Directories: \\\" << dirs_ok << \\\"\\\\n\\\"\\n              << \\\"Files:       \\\" << files_ok << \\\"\\\\n\\\"\\n              << \\\"Skipped:     \\\" << skipped << \\\"\\\\n\\\";\\n\\n    return result && skipped == 0 ? 0 : 7;\\n}\\n\", \"stderr\": \"\"}",
+    "stderr": ""
+  }
+}

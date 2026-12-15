@@ -34,9 +34,13 @@ Would allow the existing raw UFS/HFS root path with less new kernel code, but re
 
 The current full image is far larger than the UMI kernel memory window. Do not pass the 16 GiB image to `mkpayload.py --ramdisk`. A reduced image could be evaluated only after measuring its actual allocated content and kernel memory headroom; it must not be assumed to fit.
 
-### D. USB/network-backed root
+### D. USB/network-backed root (new candidate)
 
-Potentially avoids internal partition changes, but requires a working host transport and an XNU block-device/network-root implementation. No such end-to-end path is currently verified on UMI, so this is not the shortest next step.
+The repository already contains a CDC-ECM USB Ethernet implementation in patches `0075-sweet-usb-ecm.patch` and `0076-sweet-usb-rx-mbuf.patch`, plus `tools/sweet-usbnet.sh` for configuring the host interface at `192.168.7.1`. The phone-side MAC and host-side MAC are defined in the driver. This is more concrete than a hypothetical network transport: the USB network interface and host setup script already exist.
+
+However, the current host script only receives UDP kernel logs on port 5140. It does not serve rootfs blocks. No evidence yet shows that the phone configures an IP address, has a usable route/socket before root mount, or can synchronously fetch root blocks during early root-device discovery. A network-backed BSD block device would need a reliable request/reply protocol, timeouts, retransmission, cache strategy, and a boot-order solution. It must not depend on userspace that cannot start until after the root filesystem is mounted.
+
+This is now the preferred next research target over parsing encrypted userdata, but it is still unproven. First test the existing ECM link and early-kernel networking lifecycle, then prototype a host-side read-only block server and a bounded block client using a disposable small image. Do not claim network-root support until an end-to-end mount test succeeds.
 
 ## Immediate next milestone
 

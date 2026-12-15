@@ -1,0 +1,9 @@
+{
+  "id": "0078",
+  "status": "ok",
+  "result": {
+    "returncode": 0,
+    "stdout": "{\"returncode\": 0, \"stdout\": \"\", \"stderr\": \"\"}",
+    "stderr": ""
+  }
+}

@@ -115,6 +115,16 @@ The kernel artifacts are `kernel.development.sweet` and `kernel.development.umi`
 
 ### 2. Build the iOS root image
 
+**UMI shortcut when the three APFS exports already exist:** instead of mounting the DMGs again, run:
+
+```sh
+bash tools/mkiosroot-from-exports.sh /root/ios16-images/ios16-root.img 16G
+```
+
+The script uses the existing OS, SystemOS and AppOS export directories, reconstructs the cryptex layout and root aliases, applies the same bring-up tweaks, then writes a case-sensitive journaled HFSX image with `fstool` 0.6.1. It does not need APFS/FUSE or loop mounts. It needs Rust 1.95+; when `rustup` is available, the script installs the stable toolchain and the pinned `fstool` build itself. It refuses to overwrite an existing output and retains its staging tree. The fstool writer emits a clean 64 KiB journal stub, so the resulting image still requires filesystem validation and a real UMI boot test; image creation alone does not prove userspace starts.
+
+For a fresh build directly from the IPSW DMGs, use the Linux procedure below.
+
 Download the iPhone X (iPhone10,3) iOS 16.7.16 (20H392) IPSW from Apple. Then, on Linux, with `apfs-fuse`, `hfsprogs` and sudo:
 
 ```sh

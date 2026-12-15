@@ -1,0 +1,9 @@
+{
+  "id": "0009",
+  "status": "ok",
+  "result": {
+    "returncode": 0,
+    "stdout": "{\"returncode\": 0, \"stdout\": \"eed8968 Bridge: request Termux git log diagnostic\\nff0a89c Bridge result 0008\\n7279c9c Bridge: request Termux git log\\n1e6f214 Bridge: add authenticated Termux read-only command\\nee9c2cd Bridge result 0007\\n\", \"stderr\": \"\"}",
+    "stderr": ""
+  }
+}

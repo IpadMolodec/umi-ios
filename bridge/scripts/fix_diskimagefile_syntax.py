@@ -8,9 +8,9 @@ if not source.is_file():
     sys.exit(2)
 
 text = source.read_text(encoding="utf-8")
-start = "\\t}\\nbool DiskImageFile::Read(uint64_t off, void *data, size_t size)\\n"
-fixed_start = "\\t}\\n\\n\\treturn true;\\n}\\n\\nbool DiskImageFile::Read(uint64_t off, void *data, size_t size)\\n"
-tail = "\\nrd_len;\\n\\t\\t}\\n\\t}\\n}\\n"
+start = "\t}\nbool DiskImageFile::Read(uint64_t off, void *data, size_t size)\n"
+fixed_start = "\t}\n\n\treturn true;\n}\n\nbool DiskImageFile::Read(uint64_t off, void *data, size_t size)\n"
+tail = "\nrd_len;\n\t\t}\n\t}\n}\n"
 
 if text.count(start) != 1:
     print("ABORT: expected exactly one CheckSetupEncryption/Read boundary; file unchanged")
@@ -26,7 +26,7 @@ if backup.exists():
 
 backup.write_text(text, encoding="utf-8")
 text = text.replace(start, fixed_start, 1)
-text = text.replace(tail, "\\n", 1)
+text = text.replace(tail, "\n", 1)
 source.write_text(text, encoding="utf-8")
 
 check = source.read_text(encoding="utf-8")

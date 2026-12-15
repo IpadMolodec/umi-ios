@@ -1,0 +1,9 @@
+{
+  "id": "0084",
+  "status": "ok",
+  "result": {
+    "returncode": 0,
+    "stdout": "PATH: usr/lib/libstdc++.6.dylib\n  MODE: lrwxrwxrwx\n  INODE: 674829\n  TYPE: SYMLINK\n  TARGET: 'libstdc++.6.0.9.dylib'\n  TARGET_EXISTS: True\nPATH: usr/lib/libstdc++.dylib\n  MODE: lrwxrwxrwx\n  INODE: 623135\n  TYPE: SYMLINK\n  TARGET: 'libstdc++.6.dylib'\n  TARGET_EXISTS: True\nNearby libstdc++ entries:\n  libstdc++.6.0.9.dylib: REGULAR\n  libstdc++.6.dylib: SYMLINK -> libstdc++.6.0.9.dylib\n  libstdc++.dylib: SYMLINK -> libstdc++.6.dylib\n",
+    "stderr": ""
+  }
+}

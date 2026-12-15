@@ -1,0 +1,9 @@
+{
+  "id": "0070",
+  "status": "ok",
+  "result": {
+    "returncode": 0,
+    "stdout": "[ 14%] Built target lzfse\n[ 31%] Built target crypto\n[ 33%] Building CXX object CMakeFiles/apfs.dir/ApfsLib/ApfsDir.cpp.o\n[ 35%] Linking CXX static library libapfs.a\n[ 75%] Built target apfs\n[ 77%] Linking CXX executable apfs-dump-quick\n[ 79%] Linking CXX executable apfs-dump\n[ 83%] Built target apfs-dump\n[ 85%] Built target apfs-dump-quick\n[ 87%] Linking CXX executable apfsutil\n[ 88%] Linking CXX executable apfs-fuse\n[ 90%] Built target apfsutil\n[ 92%] Built target apfs-fuse\n[ 94%] Linking CXX executable apfs-extract\n[ 96%] Linking CXX executable apfs-export\n[ 98%] Built target apfs-extract\n[100%] Built target apfs-export\n",
+    "stderr": "/root/apfs-fuse/ApfsLib/ApfsDir.cpp: In static member function ‘static int ApfsDir::CompareFextKey(const void*, size_t, const void*, size_t, void*)’:\n/root/apfs-fuse/ApfsLib/ApfsDir.cpp:838:54: warning: unused parameter ‘skey_len’ [-Wunused-parameter]\n  838 | int ApfsDir::CompareFextKey(const void* skey, size_t skey_len, const void* ekey, size_t ekey_len, void* context)\n      |                                               ~~~~~~~^~~~~~~~\n/root/apfs-fuse/ApfsLib/ApfsDir.cpp:838:89: warning: unused parameter ‘ekey_len’ [-Wunused-parameter]\n  838 | int ApfsDir::CompareFextKey(const void* skey, size_t skey_len, const void* ekey, size_t ekey_len, void* context)\n      |                                                                                  ~~~~~~~^~~~~~~~\n/root/apfs-fuse/ApfsLib/ApfsDir.cpp:838:105: warning: unused parameter ‘context’ [-Wunused-parameter]\n  838 | int ApfsDir::CompareFextKey(const void* skey, size_t skey_len, const void* ekey, size_t ekey_len, void* context)\n      |                                                                                                   ~~~~~~^~~~~~~\nCould not read from count file.\n"
+  }
+}

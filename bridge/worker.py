@@ -1,0 +1,173 @@
+#!/usr/bin/env python3
+# Safe one-shot GitHub task worker for the UMI Termux/Debian bridge.
+# Only fixed read-only operations are accepted. Task JSON cannot provide commands,
+# paths, URLs, or shell fragments.
+
+import argparse
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[1]
+BRANCH = "termux-bridge"
+LOCAL_BRANCH = "bridge-test"
+MAX_TASK_BYTES = 4096
+MAX_STDOUT = 12000
+MAX_STDERR = 4000
+TASK_ID_RE = re.compile(r"^[A-Za-z0-9]{1,32}$")
+
+# Every operation is fixed in code. No task-supplied command or path is executed.
+OPERATIONS = {
+    "ping": None,
+    "disk": ["df", "-h"],
+    "memory": ["free", "-h"],
+    "git_status": ["git", "-C", "/root/umi-ios", "status", "--short", "--branch"],
+    "git_log": ["git", "-C", "/root/umi-ios", "log", "-5", "--oneline"],
+    "apfs_files": ["find", "/root/apfs-fuse", "-maxdepth", "2", "-type", "f"],
+    "audit_appos": [
+        "python3", "/root/tools/audit-apfs-export.py",
+        "/root/ios16-export-test/AppOS",
+    ],
+    "ios_recent_logs": [
+        "find", "/root/umi-ios", "-maxdepth", "3", "-type", "f", "-name", "*.log",
+    ],
+}
+
+
+class WorkerError(RuntimeError):
+    pass
+
+
+def git(*args, check=True, timeout=30):
+    p = subprocess.run(
+        ["git", *args], cwd=REPO, capture_output=True, text=True,
+        timeout=timeout, check=False,
+    )
+    if check and p.returncode != 0:
+        raise WorkerError((p.stderr or p.stdout or f"git exited {p.returncode}").strip())
+    return p.stdout
+
+
+def validate_task(raw, expected_id):
+    if len(raw) > MAX_TASK_BYTES:
+        raise WorkerError("task exceeds 4096-byte limit")
+    try:
+        task = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise WorkerError(f"invalid task JSON: {exc}") from exc
+    if not isinstance(task, dict) or set(task) != {"id", "op", "args"}:
+        raise WorkerError("task must contain exactly: id, op, args")
+    task_id, op, args = task["id"], task["op"], task["args"]
+    if not isinstance(task_id, str) or not TASK_ID_RE.fullmatch(task_id):
+        raise WorkerError("invalid task id")
+    if task_id != expected_id:
+        raise WorkerError("task id does not match filename")
+    if not isinstance(op, str) or op not in OPERATIONS:
+        raise WorkerError("operation is not allowlisted")
+    if args != {}:
+        raise WorkerError("this worker version accepts only empty args")
+    return op
+
+
+def run_operation(op):
+    command = OPERATIONS[op]
+    if command is None:
+        return {"returncode": 0, "stdout": "pong", "stderr": ""}
+    p = subprocess.run(
+        command, cwd=REPO, capture_output=True, text=True,
+        timeout=60 if op == "audit_appos" else 30, check=False,
+    )
+    return {
+        "returncode": p.returncode,
+        "stdout": p.stdout[-MAX_STDOUT:],
+        "stderr": p.stderr[-MAX_STDERR:],
+    }
+
+
+def remote_has_result(task_id):
+    path = f"bridge/outbox/{task_id}-result.json"
+    p = subprocess.run(
+        ["git", "cat-file", "-e", f"origin/{BRANCH}:{path}"],
+        cwd=REPO, capture_output=True, text=True, check=False,
+    )
+    return p.returncode == 0
+
+
+def publish(task_id, result):
+    out_path = REPO / "bridge" / "outbox" / f"{task_id}-result.json"
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    payload = json.dumps(
+        {"id": task_id, "status": "ok" if result.get("returncode") == 0 else "error",
+         "result": result},
+        ensure_ascii=False, indent=2,
+    ) + "\n"
+    out_path.write_text(payload, encoding="utf-8")
+    git("add", "--", str(out_path.relative_to(REPO)))
+    git(
+        "-c", "user.name=Termux Bridge",
+        "-c", "user.email=bridge@localhost",
+        "commit", "-m", f"Bridge result {task_id}",
+    )
+    git("push", "origin", f"HEAD:{BRANCH}", timeout=60)
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Run one safe GitHub bridge task.")
+    parser.add_argument("--once", action="store_true", help="process at most one task (default)")
+    parser.parse_args()
+
+    if not (REPO / ".git").exists():
+        raise WorkerError(f"repository not found: {REPO}")
+    current = git("branch", "--show-current").strip()
+    if current != LOCAL_BRANCH:
+        raise WorkerError(
+            f"expected local branch {LOCAL_BRANCH!r}, currently on {current!r}; "
+            "switch branches manually before running"
+        )
+
+    git("fetch", "origin", BRANCH)
+    git("merge", "--ff-only", f"origin/{BRANCH}")
+
+    names = git("ls-tree", "-r", "--name-only", f"origin/{BRANCH}", "--", "bridge/inbox")
+    task_paths = sorted(
+        line.strip() for line in names.splitlines()
+        if re.fullmatch(r"bridge/inbox/[A-Za-z0-9]{1,32}-[A-Za-z0-9_-]+\.json", line.strip())
+    )
+
+    for path in task_paths:
+        filename_match = re.fullmatch(
+            r"bridge/inbox/([A-Za-z0-9]{1,32})-[A-Za-z0-9_-]+\.json", path
+        )
+        if filename_match is None:
+            continue
+        task_id = filename_match.group(1)
+        if remote_has_result(task_id):
+            continue
+        raw = subprocess.run(
+            ["git", "show", f"origin/{BRANCH}:{path}"],
+            cwd=REPO, capture_output=True, check=False, timeout=15,
+        )
+        if raw.returncode != 0:
+            continue
+        try:
+            op = validate_task(raw.stdout, task_id)
+            result = run_operation(op)
+        except Exception as exc:
+            op = "invalid task"
+            result = {"returncode": 1, "stdout": "", "stderr": str(exc)[:MAX_STDERR]}
+        publish(task_id, result)
+        print(f"Processed {task_id}: {op}")
+        return 0
+
+    print("No pending tasks.")
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main())
+    except (WorkerError, subprocess.TimeoutExpired) as exc:
+        print(f"worker error: {exc}", file=sys.stderr)
+        raise SystemExit(1)

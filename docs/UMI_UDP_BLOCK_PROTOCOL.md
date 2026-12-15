@@ -71,9 +71,11 @@ python3 -m unittest tests.test_umi_udp_block_server -v
 python3 tools/umi_udp_block_server.py /path/to/disposable-test.img
 ```
 
-The test suite uses an in-memory disposable byte image. It covers offset zero,
-the final valid byte, out-of-range reads, WRITE rejection, malformed packets,
-oversized and zero-length requests, checksums, and duplicate request IDs.
+The test suite uses both an in-memory byte image and a temporary disposable
+image file served over loopback UDP. It covers offset zero, the final valid
+byte, out-of-range reads, WRITE rejection, malformed packets, oversized and
+zero-length requests, checksums, duplicate request IDs, and a real UDP
+request/reply against a temporary file.
 
 Do not point the server at a personal-data partition or any writable block
 device. Do not expose this service beyond the direct USB-ECM peer.

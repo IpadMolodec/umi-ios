@@ -1,0 +1,9 @@
+{
+  "id": "0030",
+  "status": "ok",
+  "result": {
+    "returncode": 0,
+    "stdout": "74-}\n75-\n76-void DeviceLinux::Close()\n77-{\n78-\tif (m_device != -1)\n79-\t\tclose(m_device);\n80-\tm_device = -1;\n81-\tm_size = 0;\n82-}\n83-\n84:bool DeviceLinux::Read(void* data, uint64_t offs, uint64_t len)\n85-{\n86-\tsize_t nread;\n87-\n88-\tnread = pread64(m_device, data, len, offs);\n89-\n90-\t// TODO: Better error handling ...\n91-\treturn nread == len;\n92-}\n93-\n94-#endif\n",
+    "stderr": ""
+  }
+}

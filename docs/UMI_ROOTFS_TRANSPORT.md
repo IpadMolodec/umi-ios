@@ -68,7 +68,7 @@ The host prototype and an initial XNU root-device patch have now been added:
 
 The client calls `sweet_usb_probe()` and therefore requires the USB gadget mode selected by boot argument `sweetusb=2`. Host endpoint is `192.168.7.1:7777`; phone endpoint is `192.168.7.2`.
 
-This is source work only. The patch has not yet been applied to a full XNU source checkout, compiled, or boot-tested. In particular, we have not proven that the CDC-ECM interface reaches link-up and completes ARP/UDP early enough for the root-device request. The host test suite has been committed but has not been run in this environment.
+This is source work only. The patch has not yet been applied to a full XNU source checkout, compiled, or boot-tested. In particular, we have not proven that the CDC-ECM interface reaches link-up and completes ARP/UDP early enough for the root-device request. A small independent protocol smoke test passed here (INFO, READ, bounds, WRITE rejection, loopback UDP and CRC). The committed full unittest suite has not yet been run in this environment.
 
 Next validation steps:
 
@@ -82,13 +82,15 @@ Do not claim network-root support until an end-to-end mount test succeeds.
 
 ## Immediate next milestone
 
-Before writing kernel code, collect read-only facts from the device:
-- exact userdata filesystem type and block geometry;
-- whether the root image can be stored as a sparse file without exhausting free space;
-- whether Android's filesystem driver source/format can be reused or a minimal read-only parser is practical;
-- whether XNU's existing UFS read path can safely service a second virtual block device after root discovery.
+Validate the experimental network-root patch before any device boot attempt:
 
-Then build host-side tests for a parser/extent-map prototype using a disposable test image. No GitHub Actions run is required for this investigation.
+1. Apply-check patch 0082 against the exact XNU source after patches 0028, 0072, 0075, 0076 and 0081.
+2. Review and compile the new BSD block driver against XNU 8796.141.3.
+3. Run the committed host unittest suite and shell syntax-check the host helper.
+4. Only after a successful build, test USB ECM link and INFO/READ using a tiny disposable image.
+5. Attempt a root mount only after those checks pass.
+
+No GitHub Actions run, device boot, or storage modification has been performed for this milestone. The encrypted-userdata parser remains deferred; it is not required by the USB network-root design.
 
 ## Safety invariants
 

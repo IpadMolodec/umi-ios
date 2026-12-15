@@ -1,3 +1,12 @@
+## >>> UPDATE 2026-12-15 (mountless UMI rootfs builder) <<<
+
+- Added `tools/mkiosroot-from-exports.sh` (commits `d818865`, hardened in `3303f64`, HFSX mode corrected in `15a1944`). It consumes the existing local exports at `/root/ios16-export-test/{OS-iofix-0087,SystemOS-iofix-0082,AppOS-iofix-0076}`; it does not re-export, modify, or delete them.
+- The script stages the OS root plus both cryptexes, recreates the dyld cache hard links and cryptex root aliases, adds the log/keybag paths, runs the existing rootfs validator and bring-up tweaks, then invokes `fstool 0.6.1` to create a case-sensitive journaled HFSX image. It avoids APFS/FUSE and loop mounts, which are the main proot blockers.
+- `fstool 0.6.1` requires Rust 1.95+. The script uses the stable rustup toolchain when rustup is present; otherwise it requires a sufficiently recent system Rust. It builds only the CLI and HFS+ backend.
+- Output is staged as `OUT.partial`, read back with `fstool info/ls`, optionally checked by `fsck.hfsplus`, and only then renamed to the final path. Existing output paths are never overwritten. The staging tree is retained for diagnosis.
+- Important limitation: fstool emits a clean 64 KiB journal stub, not the larger journal created by `mkfs.hfsplus -J`. The image is not yet validated on UMI hardware. Do not claim launchd/SpringBoard boot or call the image complete until the user runs the local build and supplies validation/boot logs.
+- README documents the new path in commit `e3862c5`. No Actions workflow was started; no CI minutes were consumed.
+
 ## >>> UPDATE 2026-12-15 (APFS host preflight) <<<
 
 - Added `tools/check-ios-root-tools.sh` (commits `98fe105`, refined in `3ed380d`) as a read-only preflight matching the root-image builder's inputs. It checks required Linux tools, readable OS/SystemOS/AppOS DMGs, root/sudo, `/dev/fuse`, output path and available output space. It does not mount, export, or modify any image.

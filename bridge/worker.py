@@ -47,6 +47,9 @@ OPERATIONS = {
     "apfs_diskimagefile_read_calls": ["grep", "-R", "-n", "-A8", "-B8", "m_image.Read", "/root/apfs-fuse/ApfsLib"],
     "apfs_diskimagefile_all_read_calls": ["grep", "-R", "-n", "-A12", "-B8", "m_img.Read", "/root/apfs-fuse/ApfsLib"],
     "apfs_sparse_image_source": ["grep", "-n", "-A130", "-B12", "DeviceSparseImage::", "/root/apfs-fuse/ApfsLib/DeviceSparseImage.cpp"],
+    "apfs_diskimagefile_header": ["grep", "-n", "-A90", "-B15", "class DiskImageFile", "/root/apfs-fuse/ApfsLib/DiskImageFile.h"],
+    "apfs_device_dmg_open_source": ["grep", "-n", "-A145", "-B10", "bool DeviceDMG::Open", "/root/apfs-fuse/ApfsLib/DeviceDMG.cpp"],
+    "apfs_fuse_git_status": ["git", "-C", "/root/apfs-fuse", "status", "--short", "--branch"],
     "ios_recent_logs": [
         "find", "/root/umi-ios", "-maxdepth", "3", "-type", "f", "-name", "*.log",
     ],

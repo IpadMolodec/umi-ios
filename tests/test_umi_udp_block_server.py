@@ -18,6 +18,7 @@ MAGIC = SERVER.MAGIC
 VERSION = SERVER.VERSION
 OP_READ = SERVER.OP_READ
 OP_WRITE = SERVER.OP_WRITE
+OP_INFO = SERVER.OP_INFO
 STATUS_OK = SERVER.STATUS_OK
 STATUS_RANGE = SERVER.STATUS_RANGE
 STATUS_UNSUPPORTED = SERVER.STATUS_UNSUPPORTED
@@ -48,6 +49,24 @@ class ProtocolTests(unittest.TestCase):
         self.assertEqual(fields[5], 0)
         self.assertEqual(payload, self.data[:64])
         self.assertEqual(fields[7], zlib.crc32(payload) & 0xFFFFFFFF)
+
+    def test_info_returns_exact_image_size(self):
+        packet = handle_packet(
+            REQUEST.pack(MAGIC, VERSION, OP_INFO, 44, 0, 0),
+            self.image, len(self.data))
+        fields, payload = self.response(packet)
+        self.assertEqual(fields[2], STATUS_OK)
+        self.assertEqual(fields[4], 44)
+        self.assertEqual(fields[5], 0)
+        self.assertEqual(fields[6], 8)
+        self.assertEqual(payload, len(self.data).to_bytes(8, "big"))
+        self.assertEqual(fields[7], zlib.crc32(payload) & 0xFFFFFFFF)
+
+    def test_info_rejects_nonzero_range(self):
+        packet = handle_packet(
+            REQUEST.pack(MAGIC, VERSION, OP_INFO, 45, 1, 0),
+            self.image, len(self.data))
+        self.assertNotEqual(self.response(packet)[0][2], STATUS_OK)
 
     def test_last_valid_byte(self):
         packet = handle_packet(

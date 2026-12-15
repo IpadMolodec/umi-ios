@@ -2,20 +2,18 @@
 # Read-only preflight for tools/mkiosroot.sh. Does not mount or modify images.
 set -euo pipefail
 
-if [[ $# -lt 3 || $# -gt 4 ]]; then
-  echo "Usage: $0 OS.dmg SystemOS.dmg AppOS.dmg [OUTPUT_SIZE]" >&2
+if [[ $# -lt 4 || $# -gt 5 ]]; then
+  echo "Usage: $0 OS.dmg SystemOS.dmg AppOS.dmg OUT.img [OUTPUT_SIZE]" >&2
   exit 2
 fi
 
-os=$1 sysos=$2 appos=$3 size=${4:-16G}
+os=$1 sysos=$2 appos=$3 out=$4 size=${5:-16G}
 fail=0
-warn=0
-
 ok()   { printf '[OK]   %s\n' "$*"; }
 bad()  { printf '[FAIL] %s\n' "$*" >&2; fail=$((fail + 1)); }
 note() { printf '[INFO] %s\n' "$*"; }
 
-for tool in apfs-fuse mkfs.hfsplus fsck.hfsplus rsync sudo mount mountpoint truncate df file; do
+for tool in apfs-fuse mkfs.hfsplus fsck.hfsplus rsync sudo mount mountpoint truncate df file realpath mktemp install find cp ln rmdir grep stat awk numfmt; do
   if command -v "$tool" >/dev/null 2>&1; then
     ok "$tool: $(command -v "$tool")"
   else
@@ -51,25 +49,38 @@ for f in "$os" "$sysos" "$appos"; do
     bad "input missing or unreadable: $f"
     continue
   fi
-  bytes=$(stat -c %s "$f" 2>/dev/null || wc -c < "$f")
+  bytes=$(stat -c %s "$f")
   total=$((total + bytes))
-  ok "$f ($(numfmt --to=iec "$bytes" 2>/dev/null || echo "$bytes bytes"))"
+  ok "$f ($(numfmt --to=iec "$bytes"))"
+  note "  detected format: $(file -b "$f")"
 done
 
-outdir=$(dirname "$os")
-avail=$(df -PB1 "$outdir" 2>/dev/null | awk 'NR==2 {print $4}')
-if [[ -n ${avail:-} ]]; then
-  note "free space beside OS.dmg: $(numfmt --to=iec "$avail" 2>/dev/null || echo "$avail bytes")"
+outdir=$(dirname "$out")
+if [[ ! -d $outdir || ! -w $outdir ]]; then
+  bad "output directory is missing or not writable: $outdir"
+elif [[ -e $out ]]; then
+  bad "output already exists; mkiosroot.sh refuses to overwrite it: $out"
 else
-  warn=$((warn + 1))
-  note "could not determine free space"
+  ok "output path is available: $out"
+fi
+
+if ! required_bytes=$(numfmt --from=iec "$size" 2>/dev/null); then
+  bad "invalid output size: $size (examples: 16G, 18G)"
+  required_bytes=0
+fi
+if [[ -d $outdir ]]; then
+  avail=$(df -PB1 "$outdir" | awk 'NR==2 {print $4}')
+  note "free space at output: $(numfmt --to=iec "$avail")"
+  if [[ $required_bytes -gt 0 && $avail -lt $required_bytes ]]; then
+    bad "not enough free space for $size output image"
+  fi
 fi
 
 if [[ $fail -gt 0 ]]; then
-  printf '\nPreflight failed: %d blocker(s), %d warning(s). No images were changed.\n' "$fail" "$warn" >&2
+  printf '\nPreflight failed: %d blocker(s). No images were changed.\n' "$fail" >&2
   exit 1
 fi
 
-printf '\nPreflight passed: required tools and basic FUSE access are present.\n'
+printf '\nPreflight passed: tools, paths and basic FUSE access are present.\n'
 printf 'This does not prove that the kernel permits FUSE mounts inside a proot/container.\n'
-printf 'Input total: %s bytes; requested output size: %s.\n' "$total" "$size"
+printf 'Input total: %s bytes; output image: %s.\n' "$total" "$size"

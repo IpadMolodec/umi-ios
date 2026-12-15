@@ -110,6 +110,14 @@ class ProtocolTests(unittest.TestCase):
             self.request(length=0), self.image, len(self.data))
         self.assertNotEqual(self.response(packet)[0][2], STATUS_OK)
 
+    def test_server_refuses_non_regular_path(self):
+        with tempfile.TemporaryDirectory() as directory:
+            result = subprocess.run(
+                [sys.executable, str(MODULE_PATH), directory],
+                capture_output=True, text=True, timeout=3)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("refusing non-regular image path", result.stderr)
+
     def test_udp_server_reads_disposable_image_file(self):
         with tempfile.TemporaryDirectory() as directory:
             image_path = Path(directory) / "disposable.img"

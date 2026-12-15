@@ -30,6 +30,8 @@ OPERATIONS = {
     "git_log": ["git", "-C", "/root/umi-ios", "log", "-5", "--oneline"],
     "apfs_files": ["find", "/root/apfs-fuse", "-maxdepth", "2", "-type", "f"],
     "apfs_io_review": ["python3", "/root/umi-ios/bridge/scripts/apfs_io_review.py"],
+    "apfs_fix_diskimagefile_syntax": ["python3", "/root/umi-ios/bridge/scripts/fix_diskimagefile_syntax.py"],
+    "apfs_build": ["cmake", "--build", "/root/apfs-fuse/build", "-j2"],
     "audit_appos": [
         "python3", "/root/tools/audit-apfs-export.py",
         "/root/ios16-export-test/AppOS",
@@ -145,7 +147,7 @@ def run_operation(op):
         return {"returncode": 0, "stdout": "pong", "stderr": ""}
     p = subprocess.run(
         command, cwd=REPO, capture_output=True, text=True,
-        timeout=60 if op == "audit_appos" else 30, check=False,
+        timeout=120 if op in ("audit_appos", "apfs_build") else 30, check=False,
     )
     return {
         "returncode": p.returncode,

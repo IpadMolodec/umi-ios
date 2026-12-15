@@ -29,6 +29,7 @@ OPERATIONS = {
     "git_status": ["git", "-C", "/root/umi-ios", "status", "--short", "--branch"],
     "git_log": ["git", "-C", "/root/umi-ios", "log", "-5", "--oneline"],
     "apfs_files": ["find", "/root/apfs-fuse", "-maxdepth", "2", "-type", "f"],
+    "apfs_io_review": ["python3", "/root/umi-ios/bridge/scripts/apfs_io_review.py"],
     "audit_appos": [
         "python3", "/root/tools/audit-apfs-export.py",
         "/root/ios16-export-test/AppOS",

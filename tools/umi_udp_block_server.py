@@ -68,6 +68,8 @@ def handle_packet(packet: bytes, image, image_size: int) -> bytes | None:
 
 def serve(args: argparse.Namespace) -> None:
     image_path = Path(args.image)
+    if not image_path.is_file():
+        raise SystemExit("refusing non-regular image path")
     # Explicit read-only open; never create or modify the image.
     with image_path.open("rb") as image:
         image_size = image_path.stat().st_size

@@ -28,6 +28,7 @@ OPERATIONS = {
     "memory": ["free", "-h"],
     "git_status": ["git", "-C", "/root/umi-ios", "status", "--short", "--branch"],
     "git_log": ["git", "-C", "/root/umi-ios", "log", "-5", "--oneline"],
+    "xnu_source_probe": ["find", "/root", "-maxdepth", "9", "-type", "f", "-path", "*/bsd/kern/bsd_init.c"],
     "apfs_files": ["find", "/root/apfs-fuse", "-maxdepth", "2", "-type", "f"],
     "apfs_io_review": ["python3", "/root/umi-ios/bridge/scripts/apfs_io_review.py"],
     "apfs_fix_diskimagefile_syntax": ["python3", "/root/umi-ios/bridge/scripts/fix_diskimagefile_syntax.py"],

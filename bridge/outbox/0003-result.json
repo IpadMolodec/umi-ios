@@ -1,0 +1,9 @@
+{
+  "id": "0003",
+  "status": "ok",
+  "result": {
+    "returncode": 0,
+    "stdout": "## bridge-test...origin/termux-bridge\n",
+    "stderr": ""
+  }
+}

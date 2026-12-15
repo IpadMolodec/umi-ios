@@ -1,0 +1,9 @@
+{
+  "id": "0053",
+  "status": "ok",
+  "result": {
+    "returncode": 0,
+    "stdout": "[ 14%] Built target lzfse\n[ 31%] Built target crypto\n[ 33%] Building CXX object CMakeFiles/apfs.dir/ApfsLib/Device.cpp.o\n[ 35%] Building CXX object CMakeFiles/apfs.dir/ApfsLib/DeviceDMG.cpp.o\n[ 37%] Building CXX object CMakeFiles/apfs.dir/ApfsLib/DeviceSparseImage.cpp.o\n[ 38%] Building CXX object CMakeFiles/apfs.dir/ApfsLib/DiskImageFile.cpp.o\n[ 40%] Linking CXX static library libapfs.a\n[ 75%] Built target apfs\n[ 77%] Linking CXX executable apfs-dump-quick\n[ 79%] Linking CXX executable apfs-dump\n[ 85%] Built target apfs-dump-quick\n[ 85%] Built target apfs-dump\n[ 87%] Linking CXX executable apfsutil\n[ 88%] Linking CXX executable apfs-fuse\n[ 90%] Built target apfsutil\n[ 92%] Built target apfs-fuse\n[ 94%] Linking CXX executable apfs-extract\n[ 96%] Linking CXX executable apfs-export\n[ 98%] Built target apfs-extract\n[100%] Built target apfs-export\n",
+    "stderr": "/root/apfs-fuse/ApfsLib/DeviceDMG.cpp: In member function ‘bool DeviceDMG::ProcessHeaderRsrc(uint64_t, uint64_t)’:\n/root/apfs-fuse/ApfsLib/DeviceDMG.cpp:464:44: warning: unused parameter ‘off’ [-Wunused-parameter]\n  464 | bool DeviceDMG::ProcessHeaderRsrc(uint64_t off, uint64_t size)\n      |                                   ~~~~~~~~~^~~\n/root/apfs-fuse/ApfsLib/DeviceDMG.cpp:464:58: warning: unused parameter ‘size’ [-Wunused-parameter]\n  464 | bool DeviceDMG::ProcessHeaderRsrc(uint64_t off, uint64_t size)\n      |                                                 ~~~~~~~~~^~~~\n/root/apfs-fuse/ApfsLib/DiskImageFile.cpp: In member function ‘bool DiskImageFile::SetupEncryptionV1()’:\n/root/apfs-fuse/ApfsLib/DiskImageFile.cpp:272:18: warning: variable ‘total_size’ set but not used [-Wunused-but-set-variable]\n  272 |         uint64_t total_size;\n      |                  ^~~~~~~~~~\nCould not read from count file.\n"
+  }
+}

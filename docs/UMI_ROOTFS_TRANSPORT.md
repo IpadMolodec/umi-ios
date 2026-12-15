@@ -47,9 +47,24 @@ This is now the preferred next research target over parsing encrypted userdata, 
 - The live-log thread also uses a kernel UDP socket and sends to `192.168.7.1:5140`. This proves the codebase already has an example of kernel-originated network traffic over the gadget.
 - The host script configures `192.168.7.1/24` and listens for logs. It does not currently serve storage data.
 
-Important unknown: the exact ordering of this bring-up path relative to `IOFindBSDRoot`, root mount, and network stack initialization has not yet been proven from the complete XNU startup sequence. The existing UDP log thread is started by the USB gadget, but its code explicitly retries when no route/ARP is available. That is not proof that synchronous root-block requests can be serviced at root-discovery time.
+### Boot-order result: network stack is ready before root selection
 
-Next research steps: trace the caller of the `sweet_ufs.c` bring-up function and XNU BSD/network initialization order; identify whether `sock_socket`/`sock_send` are safe at that point; then design a small bounded request/reply protocol with a host-side read-only server. Do not claim network-root support until an end-to-end mount test succeeds.
+The XNU source version used by this project is `xnu-8796.141.3` (the `xnu/README.md` build configuration selects macOS 13.5 / xnu-8796). In that source's `bsd/kern/bsd_init.c`, `bsd_init()` initializes `nwk_wq`, DLIL, protocol KPI, sockets and domains, then calls `net_init_run()`. Only afterwards does it enter the root-mount loop and call `setconf()`. `setconf()` calls `IOFindBSDRoot()`.
+
+The UMI patch chain adds `sweet_usb_probe()` to the `sweet_ufs_init()` path reached from `IOFindBSDRoot()` when `rd=ufsroot0` is selected. Therefore the USB gadget and `ue0` are initialized after the core BSD networking stack is up but before `vfs_mountroot()` attempts to mount HFS+. This removes the previously suspected fundamental boot-order blocker.
+
+The XNU `bsd/sys/kpi_socket.h` for the same source version declares kernel `sock_socket`, `sock_bind`, `sock_receive`, and `sock_send` APIs. The existing ECM driver already uses `sock_socket` and `sock_send` for its UDP log stream. A kernel-side block client can therefore be investigated without relying on a userspace daemon on the phone.
+
+Remaining caveat: `net_init_run()` runs before the USB interface is attached. The ECM driver later attaches `ue0`, configures `192.168.7.2/24`, and posts link-up when the host selects the ECM data alternate setting. We still need to verify that this late interface attach plus static host address is sufficient for ARP and kernel socket traffic before root mount on actual hardware. Source ordering makes it plausible, not proven.
+
+Next research steps:
+
+1. Prototype a host-side read-only UDP block server against a disposable test image. It must enforce strict image bounds and reject every write operation.
+2. Define a bounded request/reply format with request IDs, offsets, short payloads, checksums, retries, and timeouts. UDP reliability must be implemented explicitly; do not assume one datagram always arrives.
+3. Add a kernel-side client only after the host protocol tests pass. It must use bounded buffers, serialize requests, validate response IDs/offsets/checksums, and fail closed on timeout or malformed data.
+4. Test USB link, ARP, and a small read-only block image before attempting HFS+ root mount.
+
+Do not claim network-root support until an end-to-end mount test succeeds.
 
 ## Immediate next milestone
 

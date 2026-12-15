@@ -22,7 +22,7 @@ TWEAKS="$REPO_ROOT/tools/sweet-root-tweaks.py"
 die() { echo "ERROR: $*" >&2; exit 1; }
 need() { command -v "$1" >/dev/null 2>&1 || die "missing command: $1"; }
 
-for cmd in rsync python3 df du find install ln cp mkdir stat numfmt; do need "$cmd"; done
+for cmd in rsync python3 df find install ln cp mkdir stat numfmt awk chown mv; do need "$cmd"; done
 [[ -d "$OS" && ! -L "$OS" ]] || die "OS export is not a real directory: $OS"
 [[ -d "$SYSOS" && ! -L "$SYSOS" ]] || die "SystemOS export is not a real directory: $SYSOS"
 [[ -d "$APPOS" && ! -L "$APPOS" ]] || die "AppOS export is not a real directory: $APPOS"
@@ -39,11 +39,18 @@ OUT=$(realpath -m -- "$OUT")
 # journal stub. Build only the CLI + HFS+ backend to keep dependencies small.
 if ! command -v fstool >/dev/null 2>&1 || ! fstool --version 2>/dev/null | grep -q '0\.6\.1'; then
   need cargo
-  need rustup
-  echo "Installing pinned fstool 0.6.1 with the stable Rust toolchain..."
-  rustup toolchain install stable
-  cargo +stable install --locked --force --version 0.6.1 --no-default-features \
-    --features cli,hfs-plus fstool
+  if command -v rustup >/dev/null 2>&1; then
+    echo "Installing pinned fstool 0.6.1 with the stable Rust toolchain..."
+    rustup toolchain install stable
+    cargo +stable install --locked --force --version 0.6.1 --no-default-features \
+      --features cli,hfs-plus fstool
+  else
+    need rustc
+    rustc --version | grep -Eq '1\.(9[5-9]|[1-9][0-9])\.' ||
+      die "fstool 0.6.1 needs Rust 1.95+; install rustup or update the system Rust toolchain"
+    cargo install --locked --force --version 0.6.1 --no-default-features \
+      --features cli,hfs-plus fstool
+  fi
 fi
 fstool --version | grep -q '0\.6\.1' || die "fstool 0.6.1 is required"
 
@@ -106,18 +113,24 @@ required=$(numfmt --from=iec "$SIZE") || die "invalid image size: $SIZE"
 available=$(df -PB1 "$OUT_DIR" | awk 'NR==2 {print $4}')
 (( available >= required )) || die "not enough free space: need $(numfmt --to=iec "$required"), have $(numfmt --to=iec "$available")"
 
+TMP_OUT="$OUT.partial"
+[[ ! -e "$TMP_OUT" ]] || die "refusing to overwrite partial output: $TMP_OUT"
+
 echo "[6/6] Writing HFS+ image with fstool (no mounts required)..."
-fstool create -t hfsplus "$STAGE" -o "$OUT" --size "$SIZE" \
+fstool create -t hfsplus "$STAGE" -o "$TMP_OUT" --size "$SIZE" \
   -O journaled=true,volume_name=iOSRoot
 
 echo "Checking image structure..."
-fstool info "$OUT"
-fstool ls "$OUT" /System/Library/CoreServices
+fstool info "$TMP_OUT"
+fstool ls "$TMP_OUT" /System/Library/CoreServices
 if command -v fsck.hfsplus >/dev/null 2>&1; then
-  fsck.hfsplus -f -n "$OUT"
+  fsck.hfsplus -f -n "$TMP_OUT"
 else
   echo "WARNING: fsck.hfsplus is unavailable; fstool's own HFS+ readback completed."
 fi
+
+mv -n -- "$TMP_OUT" "$OUT"
+[[ -f "$OUT" && ! -e "$TMP_OUT" ]] || die "could not publish final image without overwriting: $OUT"
 
 echo
 echo "ROOTFS IMAGE CREATED: $OUT"

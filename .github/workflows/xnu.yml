@@ -74,11 +74,13 @@ jobs:
           grep -q 'sweet_netroot_rootdev' xnu/iokit/bsddev/IOKitBSDInit.cpp
           grep -q 'bsd/dev/sweet_netroot.c' xnu/bsd/conf/files
       - name: Package build tree for local compiles
-        if: always()
+        if: success()
         run: |
           SDK=$(xcrun --sdk macosx --show-sdk-path)
           mkdir -p sdk-kernel-platform
-          cp -R "$SDK/System/Library/Frameworks/Kernel.framework/Versions/A/PrivateHeaders/platform" sdk-kernel-platform/ || true
+          if [ -d "$SDK/System/Library/Frameworks/Kernel.framework/Versions/A/PrivateHeaders/platform" ]; then
+            cp -R "$SDK/System/Library/Frameworks/Kernel.framework/Versions/A/PrivateHeaders/platform" sdk-kernel-platform/
+          fi
           tar czf buildtree.tgz \
             --exclude='*.o' --exclude='*.cpo' --exclude='*.a' --exclude='*.dSYM' --exclude='*.unstripped' \
             --exclude='kernel.development.*' --exclude='.git' \
@@ -95,7 +97,9 @@ jobs:
         if: always()
         run: |
           mkdir -p out/kdk-libs
-          for lib in /Library/Developer/KDKs/*/System/Library/KernelSupport/lib*.a; do
+          shopt -s nullglob
+          libs=(/Library/Developer/KDKs/*/System/Library/KernelSupport/lib*.a)
+          for lib in "${libs[@]}"; do
             b=$(basename "$lib" .a)
             ar t "$lib" > "out/kdk-libs/$b.members.txt" 2>&1 || true
             nm -m "$lib" > "out/kdk-libs/$b.nm.txt" 2>&1 || true

@@ -10,7 +10,7 @@ on:
       source_run_id:
         description: Successful XNU build run ID (UMI netroot patch verified)
         required: true
-        default: "49738885363"
+        default: "49777820140"
 
 permissions:
   actions: read
@@ -28,7 +28,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: xnu-kernel
-          run-id: ${{ inputs.source_run_id || '49738885363' }}
+          run-id: ${{ inputs.source_run_id || '49777820140' }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: out
 

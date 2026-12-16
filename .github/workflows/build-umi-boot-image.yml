@@ -11,7 +11,7 @@ on:
       payload_run_id:
         description: Successful package-umi-payload run ID
         required: true
-        default: "49751232069"
+        default: "49788987565"
 
 permissions:
   actions: read
@@ -50,7 +50,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: umi-payload
-          run-id: ${{ inputs.payload_run_id || '49751232069' }}
+          run-id: ${{ inputs.payload_run_id || '49788987565' }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: out
 

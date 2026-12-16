@@ -1,12 +1,16 @@
 name: build-umi-boot-image
 
 on:
+  push:
+    branches: [umi-bringup]
+    paths:
+      - ".github/workflows/build-umi-boot-image.yml"
   workflow_dispatch:
     inputs:
       payload_run_id:
         description: Successful package-umi-payload run ID
         required: true
-        default: "49299970040"
+        default: "49704338079"
 
 permissions:
   actions: read
@@ -45,7 +49,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: umi-payload
-          run-id: ${{ inputs.payload_run_id }}
+          run-id: ${{ inputs.payload_run_id || '49704338079' }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: out
 

@@ -1,4 +1,3 @@
-# Default payload source: successful package-umi-payload run 49751232069
 name: build-umi-boot-image
 
 on:
@@ -8,10 +7,10 @@ on:
       - ".github/workflows/build-umi-boot-image.yml"
   workflow_dispatch:
     inputs:
-      payload_run_id:
-        description: Successful package-umi-payload run ID
+      kernel_run_id:
+        description: Successful UMI XNU build run ID
         required: true
-        default: "49788987565"
+        default: "49813537834"
 
 permissions:
   actions: read
@@ -46,11 +45,11 @@ jobs:
           path: private-data
           persist-credentials: false
 
-      - name: Download previously built UMI payload
+      - name: Download XNU kernel from successful build
         uses: actions/download-artifact@v4
         with:
-          name: umi-payload
-          run-id: ${{ inputs.payload_run_id || '49788987565' }}
+          name: xnu-kernel
+          run-id: ${{ inputs.kernel_run_id || '49813537834' }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: out
 
@@ -61,11 +60,24 @@ jobs:
           sudo apt-get install -y gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu \
             device-tree-compiler mkbootimg cpio gzip
 
+      - name: Build UMI ADT and network-root payload
+        run: |
+          set -euo pipefail
+          test -s out/kernel.development.umi
+          file out/kernel.development.umi
+          python3 tools/mkadt.py out/umi.adt --board umi --highmem
+          python3 tools/mkpayload.py \
+            out/kernel.development.umi \
+            out/umi.adt \
+            out/umi-payload.bin \
+            --cmdline 'debug=0xc serial=3 cpus=1 keepsyms=1 -enable_kprintf_spam -noprogress sweetusb=1 rd=netroot0 unentitled_ios_sim_launch=1 ignition_level=1 wdt_test=no_user_checkin launchd_unsecure_cache=1 wdt=-1 sweetfb_noconsole=1 sweetfb_hz=30'
+          test -s out/umi-payload.bin
+          ls -lh out/kernel.development.umi out/umi.adt out/umi-payload.bin
+
       - name: Validate private DTB and build temporary boot image
         run: |
           set -euo pipefail
           test -s private-data/umi-live.dtb
-          test -s out/umi-payload.bin
           bash tools/check-umi-live-dtb.sh private-data/umi-live.dtb
           BOARD=umi DTB=../private-data/umi-live.dtb \
             bash ./shim/build.sh ../out/umi-payload.bin

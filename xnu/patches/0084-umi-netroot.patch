@@ -20,8 +20,12 @@ diff --git a/iokit/bsddev/IOKitBSDInit.cpp b/iokit/bsddev/IOKitBSDInit.cpp
 +	//	UMI: root on a read-only image served over USB CDC-ECM.
 +	//
 +	if (strcmp(rdBootVar, "netroot0") == 0) {
++		extern void sweet_usb_probe(void);
 +		extern int sweet_netroot_rootdev(dev_t *dev);
 +		OSSafeReleaseNULL(matching);
++		/* Netroot must initialize its transport; sweetbringup is optional. */
++		IOLog("UMI netroot: starting USB ECM before socket setup\\n");
++		sweet_usb_probe();
 +		int net_error = sweet_netroot_rootdev(root);
 +		if (net_error) {
 +			panic("IOFindBSDRoot: UMI network root unavailable: %d", net_error);

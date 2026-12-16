@@ -1,6 +1,10 @@
 name: package-umi-payload
 
 on:
+  push:
+    branches: [umi-bringup]
+    paths:
+      - ".github/workflows/package-umi-payload.yml"
   workflow_dispatch:
     inputs:
       source_run_id:

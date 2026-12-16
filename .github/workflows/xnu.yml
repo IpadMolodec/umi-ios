@@ -65,6 +65,14 @@ jobs:
         env:
           MAKEFLAGS: ${{ inputs.keep_going == 'false' && '' || '-k' }}
         run: bash build.sh
+      - name: Verify UMI netroot patch was applied
+        if: success()
+        working-directory: dxb
+        run: |
+          set -euo pipefail
+          test -s xnu/bsd/dev/sweet_netroot.c
+          grep -q 'sweet_netroot_rootdev' xnu/iokit/bsddev/IOKitBSDInit.cpp
+          grep -q 'bsd/dev/sweet_netroot.c' xnu/bsd/conf/files
       - name: Package build tree for local compiles
         if: always()
         run: |

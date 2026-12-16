@@ -8,9 +8,9 @@ on:
   workflow_dispatch:
     inputs:
       source_run_id:
-        description: Successful XNU build run ID
+        description: Successful XNU build run ID (UMI netroot patch verified)
         required: true
-        default: "49704534006"
+        default: "49720539063"
 
 permissions:
   actions: read

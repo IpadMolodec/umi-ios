@@ -1,0 +1,24 @@
+--- a/bsd/dev/sweet_usb.c
++++ b/bsd/dev/sweet_usb.c
+@@ -30,6 +30,7 @@
+ extern vm_offset_t ml_io_map(vm_offset_t, vm_size_t);
+ void sweet_usb_probe(void);
++static void sweet_usb_gadget_start(vm_offset_t dwc);
+ 
+ #define GCC_PA                  0x00100000
+ #define GCC_SIZE                0x00090000
+@@ -104,5 +105,12 @@
+ 	printf("SWEET USB: QUSB2 PLL_STATUS 0x%08x PWR_CTRL1 0x%08x PORT_TUNE1 0x%08x TEST1 0x%08x\\n",
+ 	    usb_rd(phy, 0x1a0), usb_rd(phy, 0x210), usb_rd(phy, 0x240), usb_rd(phy, 0x254));
++	/*
++	 * The probe is also the single entry point for the ECM gadget. It may be
++	 * reached from both SWEET UFS bring-up and UMI netroot; never reset DWC3
++	 * twice during one boot.
++	 */
++	static bool gadget_started;
++	if (!gadget_started) {
++		gadget_started = true;
++		sweet_usb_gadget_start(dwc);
++	}
+ }
+ #endif /* ARM64_BOARD_CONFIG_SWEET */

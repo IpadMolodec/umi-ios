@@ -1,4 +1,4 @@
-# Default payload source: successful package-umi-payload run 49713333847
+# Default payload source: successful package-umi-payload run 49731449927
 name: build-umi-boot-image
 
 on:
@@ -50,7 +50,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: umi-payload
-          run-id: ${{ inputs.payload_run_id || '49713333847' }}
+          run-id: ${{ inputs.payload_run_id || '49731449927' }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: out
 

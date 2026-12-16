@@ -218,7 +218,7 @@
  	} else {
  		ok = false;
  	}
-@@ -371,6 +482,183 @@
+@@ -371,6 +482,185 @@
  	}
  }
  
@@ -395,7 +395,9 @@
 +		err = sock_ioctl(so, SIOCAIFADDR, &ifra);
 +		sock_close(so);
 +	}
-+	ifnet_set_flags(ud.ifp, IFF_UP | IFF_RUNNING, IFF_UP | IFF_RUNNING);
++	if (err == 0) {
++		ifnet_set_flags(ud.ifp, IFF_UP | IFF_RUNNING, IFF_UP | IFF_RUNNING);
++	}
 +	printf("SWEET USB: ue0 192.168.7.2/24 %s (err %d)\n", err ? "NOT configured" : "up", err);
 +}
 +

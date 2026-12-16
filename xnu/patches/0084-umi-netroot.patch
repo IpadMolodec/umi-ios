@@ -24,7 +24,7 @@ diff --git a/iokit/bsddev/IOKitBSDInit.cpp b/iokit/bsddev/IOKitBSDInit.cpp
 +		extern int sweet_netroot_rootdev(dev_t *dev);
 +		OSSafeReleaseNULL(matching);
 +		/* Netroot must initialize its transport; sweetbringup is optional. */
-+		IOLog("UMI netroot: starting USB ECM before socket setup\\n");
++		IOLog("UMI netroot: starting USB ECM before socket setup\n");
 +		sweet_usb_probe();
 +		int net_error = sweet_netroot_rootdev(root);
 +		if (net_error) {

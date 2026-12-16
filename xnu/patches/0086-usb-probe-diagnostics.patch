@@ -1,6 +1,6 @@
 --- a/bsd/dev/sweet_usb.c
 +++ b/bsd/dev/sweet_usb.c
-@@ -58,6 +58,7 @@
+@@ -58,9 +58,11 @@
  	PE_parse_boot_argn("sweetusb", &enabled, sizeof(enabled));
  	if (!enabled) {
  		return;

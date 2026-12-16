@@ -39,7 +39,7 @@ diff --git a/bsd/dev/sweet_netroot.c b/bsd/dev/sweet_netroot.c
 new file mode 100644
 --- /dev/null
 +++ b/bsd/dev/sweet_netroot.c
-@@ -0,0 +1,438 @@
+@@ -0,0 +1,440 @@
 +/*
 + * UMI read-only network root block device.
 + *

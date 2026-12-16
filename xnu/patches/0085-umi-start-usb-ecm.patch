@@ -7,8 +7,8 @@
  
  #define GCC_PA                  0x00100000
  #define GCC_SIZE                0x00090000
-@@ -105,3 +106,10 @@
- 	printf("SWEET USB: QUSB2 PLL_STATUS 0x%08x PWR_CTRL1 0x%08x PORT_TUNE1 0x%08x TEST1 0x%08x\\n",
+@@ -105,3 +106,13 @@
+ 	printf("SWEET USB: QUSB2 PLL_STATUS 0x%08x PWR_CTRL1 0x%08x PORT_TUNE1 0x%08x TEST1 0x%08x\n",
  	    usb_rd(phy, 0x1a0), usb_rd(phy, 0x210), usb_rd(phy, 0x240), usb_rd(phy, 0x254));
 +	/*
 +	 * The probe is also the single entry point for the ECM gadget. It may be

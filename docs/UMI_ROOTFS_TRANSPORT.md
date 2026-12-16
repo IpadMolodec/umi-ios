@@ -68,12 +68,12 @@ The host prototype and an initial XNU root-device patch have now been added:
 
 The client calls `sweet_usb_probe()` and therefore requires the USB gadget mode selected by boot argument `sweetusb=2`. Host endpoint is `192.168.7.1:7777`; phone endpoint is `192.168.7.2`.
 
-This is source work only. The patch has not yet been applied to a full XNU source checkout, compiled, or boot-tested. In particular, we have not proven that the CDC-ECM interface reaches link-up and completes ARP/UDP early enough for the root-device request. The committed host unittest suite passes locally: 12 tests, including INFO, READ, bounds, WRITE rejection, malformed packets, duplicate requests, CRC, non-regular-path rejection and a real loopback UDP file-server exchange. The host helper also passes `sh -n`.
+The initial XNU run #22 exposed a patch-order/context issue: the build script skipped 0084 because its `bsd/conf/files` hunk assumed `sweet_ufs.c` was directly adjacent to `mem.c`, while earlier UMI patches insert other device entries there. Patch 0084 has been corrected to anchor on the `sweet_ufs.c` entry only. The same run skipped the draft 0085 patch because the existing SWEET root-auth handling from patch 0029 already changes that code path; 0085 has therefore been removed as redundant. XNU run #24 is now testing the corrected 0084 patch. No USB link, ARP/UDP, root mount, or device boot has been verified. The committed host unittest suite previously passed 12 tests, including INFO, READ, bounds, WRITE rejection, malformed packets, duplicate requests, CRC, non-regular-path rejection and a real loopback UDP file-server exchange; the host helper also passed `sh -n`.
 
 Next validation steps:
 
-1. Check that patches 0084 and 0085 apply cleanly after USB patches 0072-0081 and UMI patches 0082-0083. Patch 0085 must remain opt-in; its bypass is enabled only with `rd=netroot0 umi-dev-rootauth=1`.
-2. Compile the XNU target and resolve all compiler/API mismatches without using GitHub Actions until build minutes are available.
+1. Confirm corrected patch 0084 applies cleanly after USB patches 0072-0081 and UMI patches 0082-0083, then compile the XNU target and resolve compiler/API mismatches.
+2. Verify the existing SWEET root-auth exception in patch 0029 remains the only root-auth behavior change; do not add a second bypass patch.
 3. Run the host protocol tests locally and shell syntax checks.
 4. On hardware, verify ECM link, ARP and INFO/READ against a tiny disposable image before trying the 16 GiB root image.
 5. Confirm the HFSX journal is clean, then attempt the read-only HFS+ root mount. Root-auth bypass must be explicitly enabled for this development-only HFS root.
@@ -106,10 +106,9 @@ The XNU 8796.141.3 source audit corrected an earlier assumption about root mount
 - `vfs_rootmountalloc_internal()` initializes every root mount with `MNT_RDONLY | MNT_ROOTFS` before calling the filesystem's mount operation.
 - Therefore HFS `hfs_mountfs()` sees `ronly == true` for the initial root mount. The network block device's read-only policy is consistent with the VFS root-mount default; no separate `MNT_RDONLY` patch is needed for this path.
 - HFS still enters journal initialization for a journaled root volume because `hfs_early_journal_init()` only takes its read-only/clean-journal early exit when the mount is *not* `MNT_ROOTFS`. The current image is nevertheless formatted by the pinned `fstool 0.6.1` writer with an explicit clean journal stub: its JournalInfoBlock points to an in-volume journal, and the fresh journal header has `start == end == 512`. XNU `journal_open()` calls `replay_journal()`, which returns without writes when those pointers are equal. The network device reports 512-byte logical/physical sectors, matching the fresh journal header, so the journal block-size rewrite path should not be entered. This makes the current clean image compatible with read-only journal open in source-level analysis, but the actual mount remains untested.
-- After root mount, non-macOS XNU sets `require_rootauth = TRUE` and panics if `VNOP_IOCTL(rootvnode, FSIOC_KERNEL_ROOTAUTH, ...)` fails.
-- The audited HFS vnode ioctl implementation `hfs_vnop_ioctl()` has no `FSIOC_KERNEL_ROOTAUTH` case and returns `ENOTTY` in its default branch. Thus an HFS/HFSX root is expected to fail the later root-authentication check unless a narrowly scoped development-only exception is added for `rd=netroot0`.
-- A draft follow-on patch, `xnu/patches/0085-umi-dev-rootauth.patch`, now adds that narrow exception. It only skips root authentication when both `rd=netroot0` and the explicit `umi-dev-rootauth=1` boot argument are present; it prints a warning. Without both arguments, the normal authentication path remains unchanged.
-- This exception disables the kernel's sealed-root authentication for that development boot and is not production-safe. Patch 0085 is source-only. Its unified-diff hunks pass a synthetic `git apply --check` against the exact upstream context excerpt, but it has not yet been apply-checked against the full patched XNU tree or compiled.
+- In unmodified non-macOS XNU, `require_rootauth = TRUE` and a failed `VNOP_IOCTL(rootvnode, FSIOC_KERNEL_ROOTAUTH, ...)` causes a panic.
+- The existing SWEET-specific branch from patch 0029 already handles an authentication error by printing that the root is unsealed and continuing. The UMI build defines `ARM64_BOARD_CONFIG_SWEET`, so this existing development behavior also applies to UMI.
+- This is a broad SWEET-build exception, not a production-safe sealed-root path. The attempted narrower 0085 follow-on patch did not apply against the actual patched source and was removed as redundant; `umi-dev-rootauth=1` is not required by the current source.
 
 This source audit does not prove a successful HFS mount or boot. No kernel compilation, device boot, or storage write was performed.
 

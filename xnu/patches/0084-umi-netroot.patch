@@ -416,8 +416,10 @@ new file mode 100644
 +	struct sockaddr_in local;
 +	errno_t error;
 +
-+	/* Initializes DWC3 gadget, ue0, its RX/TX event thread and IPv4 address. */
-+	sweet_usb_probe();
++	/* IOKitBSDInit already ran sweet_usb_probe() for sweetusb=2 before
++	 * selecting rd=netroot0. Do not initialize DWC3/ue0 a second time here.
++	 */
++	printf("SWEET NETROOT: using previously initialized USB ECM interface\n");
 +
 +	error = sock_socket(PF_INET, SOCK_DGRAM, IPPROTO_UDP, NULL, NULL, &nr.so);
 +	if (error) {

@@ -1,0 +1,14 @@
+--- a/bsd/dev/sweet_usb.c
++++ b/bsd/dev/sweet_usb.c
+@@ -58,6 +58,7 @@
+ 	PE_parse_boot_argn("sweetusb", &enabled, sizeof(enabled));
+ 	if (!enabled) {
+ 		return;
+ 	}
++	printf("SWEET USB: probe entered, enabled=%d\\n", enabled);
+ 	vm_offset_t gcc = ml_io_map(GCC_PA, GCC_SIZE);
++	printf("SWEET USB: GCC map returned 0x%llx\\n", (unsigned long long)gcc);
+ 	if (gcc == 0) {
+ 		printf("SWEET USB: GCC map failed\\n");
+ 		return;
+ 	}

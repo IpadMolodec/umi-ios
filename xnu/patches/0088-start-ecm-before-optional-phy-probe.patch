@@ -1,0 +1,34 @@
+--- a/bsd/dev/sweet_usb.c
++++ b/bsd/dev/sweet_usb.c
+@@ -1,3 +1,17 @@
+@@
+ 	printf("SWEET USB: DWC3 GEVNTADR 0x%08x%08x GEVNTSIZ 0x%08x GEVNTCOUNT 0x%08x GHWPARAMS0 0x%08x\\n",
+ 	    usb_rd(dwc, 0xc404), usb_rd(dwc, 0xc400), usb_rd(dwc, 0xc408), usb_rd(dwc, 0xc40c),
+ 	    usb_rd(dwc, 0xc140));
++	/*
++	 * Start the ECM gadget as soon as the DWC3 core is mapped and its
++	 * master/config clocks are confirmed. PHY diagnostics are optional:
++	 * an unavailable AHB2PHY clock or QUSB2 mapping must not skip startup.
++	 */
++	static bool gadget_started;
++	if (!gadget_started) {
++		gadget_started = true;
++		sweet_usb_gadget_start(dwc);
++	}
+ 	if (cbcr[5] & CBCR_CLK_OFF) {
+ 		printf("SWEET USB: ahb2phy clock off; QUSB2 PHY not read\\n");
+ 		return;
+@@
+ 	printf("SWEET USB: QUSB2 PLL_STATUS 0x%08x PWR_CTRL1 0x%08x PORT_TUNE1 0x%08x TEST1 0x%08x\\n",
+ 	    usb_rd(phy, 0x1a0), usb_rd(phy, 0x210), usb_rd(phy, 0x240), usb_rd(phy, 0x254));
+-	/*
+-	 * The probe is also the single entry point for the ECM gadget. It may be
+-	 * reached from both SWEET UFS bring-up and UMI netroot; never reset DWC3
+-	 * twice during one boot.
+-	 */
+-	static bool gadget_started;
+-	if (!gadget_started) {
+-		gadget_started = true;
+-		sweet_usb_gadget_start(dwc);
+-	}
+ }

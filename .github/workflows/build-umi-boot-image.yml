@@ -10,7 +10,7 @@ on:
       kernel_run_id:
         description: Successful UMI XNU build run ID
         required: true
-        default: "49813537834"
+        default: "49962203774"
 
 permissions:
   actions: read

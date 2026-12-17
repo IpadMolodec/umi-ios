@@ -10,7 +10,7 @@ on:
       kernel_run_id:
         description: Successful UMI XNU build run ID
         required: true
-        default: "49962203774"
+        default: "50003514370"
 
 permissions:
   actions: read
@@ -49,7 +49,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: xnu-kernel
-          run-id: ${{ inputs.kernel_run_id || '49962203774' }}
+          run-id: ${{ inputs.kernel_run_id || '50003514370' }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: out
 

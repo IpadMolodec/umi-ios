@@ -49,7 +49,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: xnu-kernel
-          run-id: ${{ inputs.kernel_run_id || '49813537834' }}
+          run-id: ${{ inputs.kernel_run_id || '49962203774' }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: out
 

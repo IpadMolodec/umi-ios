@@ -1,14 +1,14 @@
 --- a/iokit/bsddev/IOKitBSDInit.cpp
 +++ b/iokit/bsddev/IOKitBSDInit.cpp
-@@ -800,8 +800,12 @@
+@@ -800,8 +800,11 @@
  		OSSafeReleaseNULL(matching);
  		/* Netroot must initialize its transport; sweetbringup is optional. */
- 		IOLog("UMI netroot: starting USB ECM before socket setup\\n");
-+		IOLog("UMI netroot: entering sweet_usb_probe\\n");
+ 		IOLog("UMI netroot: starting USB ECM before socket setup\n");
++		IOLog("UMI netroot: entering sweet_usb_probe\n");
  		sweet_usb_probe();
-+		IOLog("UMI netroot: sweet_usb_probe returned\\n");
++		IOLog("UMI netroot: sweet_usb_probe returned\n");
  		int net_error = sweet_netroot_rootdev(root);
-+		IOLog("UMI netroot: sweet_netroot_rootdev returned %d\\n", net_error);
++		IOLog("UMI netroot: sweet_netroot_rootdev returned %d\n", net_error);
  		if (net_error) {
  			panic("IOFindBSDRoot: UMI network root unavailable: %d", net_error);
  		}
